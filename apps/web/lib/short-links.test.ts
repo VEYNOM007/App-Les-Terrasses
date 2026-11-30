@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import nextConfig from '../next.config.js';
-import { sanitizeSource } from './survey/validation';
+import { readSourceCookie, writeSourceCookie } from './survey/source';
 import { getRedirectStatus } from 'next/dist/lib/redirect-status';
 
 interface ExpectedRedirect {
@@ -38,33 +38,28 @@ const EXPECTED_SHORT_LINKS: ExpectedRedirect[] = [
 ];
 
 describe('Next.js Short Links Redirects (/i/*)', () => {
-  it('définit une méthode redirects() asynchrone dans next.config.js', async () => {
-    expect(typeof nextConfig.redirects).toBe('function');
-    const redirects = await nextConfig.redirects!();
-    expect(Array.isArray(redirects)).toBe(true);
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
-  EXPECTED_SHORT_LINKS.forEach(({ source, destination, expectedSourceParam }) => {
-    describe(`Redirection ${source}`, () => {
-      it(`redirige vers ${destination} avec un code 307 temporaire (jamais permanent)`, async () => {
-        const redirects = await nextConfig.redirects!();
-        const found = redirects.find((r: { source: string }) => r.source === source);
+  it.each(EXPECTED_SHORT_LINKS)(
+    '$source répond en 307 vers $destination et conserve la source',
+    async ({ source, destination, expectedSourceParam }) => {
+      if (!nextConfig.redirects) throw new Error('Configuration des redirections absente');
+      const redirects = await nextConfig.redirects();
+      const redirect = redirects.find((route) => route.source === source);
+      if (!redirect) throw new Error(`Redirection absente pour ${source}`);
 
-        expect(found).toBeDefined();
-        expect(found!.destination).toBe(destination);
-        expect(found!.permanent).toBe(false);
+      expect(redirect.destination).toBe(destination);
+      expect(redirect.permanent).toBe(false);
+      expect(getRedirectStatus(redirect)).toBe(307);
 
-        const statusCode = getRedirectStatus(found as any);
-        expect(statusCode).toBe(307);
-      });
+      const url = new URL(redirect.destination, 'http://localhost');
+      vi.stubGlobal('window', { location: url });
+      vi.stubGlobal('document', { cookie: '' });
 
-      it(`garantit que sanitizeSource conserve la valeur exacte de ?src=${expectedSourceParam}`, () => {
-        const url = new URL(destination, 'https://immo-les-terrasse.com');
-        const rawSrc = url.searchParams.get('src');
-
-        expect(rawSrc).toBe(expectedSourceParam);
-        expect(sanitizeSource(rawSrc)).toBe(expectedSourceParam);
-      });
-    });
-  });
+      writeSourceCookie(url.searchParams.get('src'));
+      expect(readSourceCookie()).toBe(expectedSourceParam);
+    },
+  );
 });

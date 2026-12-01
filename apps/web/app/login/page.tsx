@@ -8,6 +8,7 @@ import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import { useAuth } from '../../components/AuthProvider';
 import { isAdminPath, safeRedirect } from '../../lib/safe-redirect';
+import { MARKET_STUDY_MODE } from '../../lib/market-mode';
 
 function LoginForm() {
   const router = useRouter();
@@ -63,7 +64,9 @@ function LoginForm() {
       <p className="text-xs text-paper/70 font-mono mb-6">
         {isAdminRedirect
           ? 'Accédez à l’administration du projet Les Terrasses.'
-          : 'Accédez à votre suivi de logement et à votre échéancier de paiement.'}
+          : MARKET_STUDY_MODE
+            ? 'Accédez à votre espace personnel.'
+            : 'Accédez à votre suivi de logement et à votre échéancier de paiement.'}
       </p>
 
       {error && (

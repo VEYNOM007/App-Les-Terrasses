@@ -10,7 +10,7 @@ import { MARKET_STUDY_MODE, SURVEY_PATH } from '../lib/market-mode';
 const PUBLIC_LINKS = [
   { href: '/#projet', label: 'Le projet' },
   { href: '/catalogue', label: 'Catalogue 3D' },
-  { href: '/#avis', label: 'Votre avis' },
+  { href: MARKET_STUDY_MODE ? SURVEY_PATH : '/#avis', label: MARKET_STUDY_MODE ? 'Donnez votre avis' : 'Votre avis' },
 ] as const;
 
 interface NavbarProps {
@@ -117,9 +117,9 @@ export default function Navbar({ variant = 'light' }: NavbarProps) {
               l'afficher ici ferait deborder l'en-tete a 320px. */}
           <a
             href={ctaHref}
-            className="btn-primary hidden !px-4 !py-2.5 !text-xs min-[360px]:inline-flex"
+            className="btn-primary hidden !px-2.5 !py-2.5 !text-xs min-[360px]:inline-flex"
           >
-            {MARKET_STUDY_MODE ? 'Avis' : 'Réserver'}
+            {MARKET_STUDY_MODE ? 'Donnez votre avis' : 'Réserver'}
           </a>
           <button
             onClick={() => setMobileOpen((open) => !open)}

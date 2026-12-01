@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: PROJECT_TITLE_STUDY,
-    description: `Appartements à ${PROJECT_LOCATION}. Projet à l'étude, prix et plans indicatifs. Donnez votre avis en 2 minutes.`,
+    description: `Projet d’appartements à ${PROJECT_LOCATION}. Donnez votre avis dans le cadre de l’étude de marché.`,
     siteName: PROJECT_BRAND,
     type: 'website',
     locale: 'fr_FR',

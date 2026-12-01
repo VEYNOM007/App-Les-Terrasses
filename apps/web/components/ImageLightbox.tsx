@@ -6,11 +6,13 @@ import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 interface GalleryItem {
   src: string;
   alt: string;
+  caption?: string;
 }
 
 interface ImageLightboxProps {
   src: string;
   alt: string;
+  caption?: string;
   isOpen: boolean;
   onClose: () => void;
   gallery?: GalleryItem[];
@@ -25,13 +27,15 @@ export default function ImageLightbox({ isOpen, ...props }: ImageLightboxProps) 
 function OpenImageLightbox({
   src,
   alt,
+  caption,
   onClose,
   gallery,
   initialIndex = 0,
 }: Omit<ImageLightboxProps, 'isOpen'>) {
-  const items = gallery ?? [{ src, alt }];
+  const items = gallery ?? [{ src, alt, caption }];
   const hasNav = items.length > 1;
   const [idx, setIdx] = useState(initialIndex);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   const goPrev = useCallback(() => {
     setIdx((i) => (i === 0 ? items.length - 1 : i - 1));
@@ -86,12 +90,22 @@ function OpenImageLightbox({
         </button>
       )}
 
-      <img
-        src={current.src}
-        alt={current.alt}
-        className="max-w-[90vw] max-h-[90vh] object-contain rounded-lg shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      />
+      {failedSrc === current.src ? (
+        <p className="text-sm text-paper">Visuel indisponible</p>
+      ) : (
+        <figure className="max-w-[90vw] text-center" onClick={(event) => event.stopPropagation()}>
+          <img
+            key={current.src}
+            src={current.src}
+            alt={current.alt}
+            className={`max-w-[90vw] object-contain rounded-lg shadow-2xl ${current.caption ? 'max-h-[78vh]' : 'max-h-[90vh]'}`}
+            onError={() => setFailedSrc(current.src)}
+          />
+          {current.caption && (
+            <figcaption className="mt-2 text-sm font-medium text-paper">{current.caption}</figcaption>
+          )}
+        </figure>
+      )}
 
       {hasNav && (
         <button

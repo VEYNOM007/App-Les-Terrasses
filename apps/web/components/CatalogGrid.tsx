@@ -50,14 +50,16 @@ function TypologyCard({ group }: { group: TypologyGroup }) {
       </h3>
       <p className="mt-1 text-sm text-muted">{surfaceLabel(group)}</p>
 
-      <div className="mt-6 flex items-baseline justify-between gap-3 border-t border-line pt-4">
-        <span className="text-[11px] font-medium uppercase tracking-wide text-muted">
-          {MARKET_STUDY_MODE ? 'Prix indicatif' : 'À partir de'}
-        </span>
-        <span className="text-sm font-semibold text-laterite">
-          {formatPrice(group.minPrice)}
-        </span>
-      </div>
+      {!MARKET_STUDY_MODE && (
+        <div className="mt-6 flex items-baseline justify-between gap-3 border-t border-line pt-4">
+          <span className="text-[11px] font-medium uppercase tracking-wide text-muted">
+            À partir de
+          </span>
+          <span className="text-sm font-semibold text-laterite">
+            {formatPrice(group.minPrice)}
+          </span>
+        </div>
+      )}
 
       <a href="/catalogue" className="btn-outline mt-5 w-full !py-2.5 !text-xs">
         Voir la fiche <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -121,12 +123,12 @@ export default function CatalogGrid() {
           <div className="max-w-2xl">
             <p className="eyebrow text-laterite">Les typologies</p>
             <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight text-ink sm:text-4xl">
-              Du studio au T5, un même standard de finition
+              Des typologies du studio au T5
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted">
-              Les surfaces et les prix ci-dessous sont ceux du projet tel
-              qu&apos;il est étudié aujourd&apos;hui. Ils seront confirmés avant
-              toute commercialisation.
+              {MARKET_STUDY_MODE
+                ? 'Les surfaces sont indicatives. Les typologies seront précisées à partir de l’étude de marché.'
+                : 'Les surfaces et les prix sont indicatifs.'}
             </p>
           </div>
           <a href="/catalogue" className="btn-outline shrink-0">

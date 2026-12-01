@@ -6,6 +6,7 @@ import { UserPlus, AlertTriangle, Loader2, ShieldCheck, Eye, EyeOff } from 'luci
 import { useAuth } from '../../components/AuthProvider';
 import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
+import { MARKET_STUDY_MODE, SURVEY_PATH } from '../../lib/market-mode';
 
 function RegisterForm() {
   const router = useRouter();
@@ -53,7 +54,11 @@ function RegisterForm() {
 
       <h1 className="font-serif text-2xl font-semibold text-paper mb-2">Créer votre compte</h1>
       <p className="text-xs text-paper/70 font-mono mb-6">
-        Pour réserver un logement et suivre votre chantier en temps réel.
+        {MARKET_STUDY_MODE ? (
+          <>Le questionnaire est accessible sans compte.{' '}
+            <a href={SURVEY_PATH} className="font-semibold text-sand underline">Donnez votre avis</a>
+          </>
+        ) : 'Pour réserver un logement et suivre votre chantier en temps réel.'}
       </p>
 
       {error && (

@@ -2,12 +2,12 @@
 
 import React from 'react';
 import Brand from './Brand';
-import { MARKET_STUDY_MODE, MARKET_STUDY_NOTICE } from '../lib/market-mode';
+import { MARKET_STUDY_MODE, MARKET_STUDY_NOTICE, SURVEY_PATH } from '../lib/market-mode';
 
 const PROJECT_LINKS = [
   { href: '/#projet', label: 'Le projet' },
   { href: '/catalogue', label: 'Catalogue 3D' },
-  { href: '/#avis', label: 'Donnez votre avis' },
+  { href: SURVEY_PATH, label: 'Donnez votre avis' },
 ] as const;
 
 export default function Footer() {

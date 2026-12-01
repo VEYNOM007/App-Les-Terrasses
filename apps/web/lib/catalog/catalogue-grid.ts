@@ -13,8 +13,7 @@ export interface UnitCard {
   totalUnitsCount: number;
   isSoldOut: boolean;
   statusBadge: string | null;
-  thumbnailUrl: string | null;
-  thumbnailIsRendu3D: boolean;
+  media: UnitMedia[];
 }
 
 export const TYPE_LABELS: Record<string, string> = {
@@ -80,18 +79,18 @@ export function selectRepresentativeUnit(units: TypologyUnit[]): TypologyUnit | 
  * Une PHOTO_REELLE désactive donc le badge "Vue d'artiste" même si un rendu
  * traîne encore dans la galerie.
  */
-export function thumbnailMedia(media: UnitMedia[]): UnitMedia | null {
+export function thumbnailMedia(media: UnitMedia[], unavailableUrls: readonly string[] = []): UnitMedia | null {
+  const available = media.filter((item) => item.url && !unavailableUrls.includes(item.url));
   return (
-    media.find((m) => m.type === 'PHOTO_REELLE') ??
-    media.find((m) => m.type === 'RENDU_3D') ??
-    media.find((m) => m.type !== 'PLAN') ??
+    available.find((item) => item.type === 'PHOTO_REELLE') ??
+    available.find((item) => item.type === 'RENDU_3D') ??
+    available.find((item) => item.type !== 'PLAN') ??
     null
   );
 }
 
 export function mapTypologyToCard(group: TypologyGroup, unit: CatalogUnit): UnitCard {
   const priceXOF = toNumber(unit.price);
-  const thumb = thumbnailMedia(unit.media);
   const isSoldOut = group.availableUnits === 0;
   return {
     type: group.type,
@@ -106,8 +105,7 @@ export function mapTypologyToCard(group: TypologyGroup, unit: CatalogUnit): Unit
     totalUnitsCount: group.totalUnits,
     isSoldOut,
     statusBadge: isSoldOut ? 'Complet' : null,
-    thumbnailUrl: thumb?.url ?? null,
-    thumbnailIsRendu3D: thumb?.type === 'RENDU_3D',
+    media: unit.media,
   };
 }
 

@@ -3,34 +3,45 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Eye, RefreshCw } from 'lucide-react';
 import ImageLightbox from '../ImageLightbox';
-import { fetchTypologies, fetchUnit } from '../../lib/api';
+import { fetchTypologies, fetchUnit, type UnitMedia } from '../../lib/api';
 import {
   buildCards,
   buildTypeFilters,
   selectRepresentativeUnit,
-  UnitCard,
+  thumbnailMedia,
+  type UnitCard,
 } from '../../lib/catalog/catalogue-grid';
-import { MARKET_STUDY_MODE } from '../../lib/market-mode';
+import { MARKET_STUDY_MODE, publicCatalogUnit, renderNotice } from '../../lib/market-mode';
 
-function CardThumbnail({ card }: { card: UnitCard }) {
+function CardThumbnail({
+  card,
+  thumbnail,
+  onUnavailable,
+}: {
+  card: UnitCard;
+  thumbnail: UnitMedia | null;
+  onUnavailable: (url: string) => void;
+}) {
   return (
     <div className="group/img relative h-52 overflow-hidden bg-cream-deep">
-      {card.thumbnailUrl ? (
+      {thumbnail ? (
         <img
-          src={card.thumbnailUrl}
-          alt={card.name}
+          key={thumbnail.url}
+          src={thumbnail.url}
+          alt={thumbnail.altText || card.name}
           className="h-full w-full object-cover transition-transform duration-500 group-hover/img:scale-105"
+          onError={() => onUnavailable(thumbnail.url)}
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center font-mono text-xs text-muted">
-          Visuel à venir
+          {card.type === 'T5' ? 'Visuel à venir' : 'Visuel indisponible'}
         </div>
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-ink/25 via-transparent to-transparent" />
 
-      {card.thumbnailIsRendu3D && (
-        <span className="absolute left-4 top-4 z-10 rounded-md border border-white/40 bg-ink/80 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur-sm">
-          Vue d&apos;artiste
+      {thumbnail?.type === 'RENDU_3D' && (
+        <span className="absolute left-4 top-4 z-10 rounded-md border border-white/40 bg-ink/80 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm">
+          {renderNotice(thumbnail.url)}
         </span>
       )}
 
@@ -53,21 +64,29 @@ function UnitCardView({
   onOpenReservation: (unitId: string) => void;
 }) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [unavailableUrls, setUnavailableUrls] = useState<string[]>([]);
+  const thumbnail = thumbnailMedia(card.media, unavailableUrls);
 
   return (
     <article className="card flex flex-col justify-between overflow-hidden transition-shadow hover:shadow-lift">
       <button
         type="button"
-        onClick={() => card.thumbnailUrl && setLightboxOpen(true)}
+        onClick={() => setLightboxOpen(true)}
+        disabled={!thumbnail}
         className="block w-full text-left"
-        aria-label={card.thumbnailUrl ? `Agrandir le visuel de ${card.name}` : card.name}
+        aria-label={thumbnail ? `Agrandir le visuel de ${card.name}` : card.name}
       >
-        <CardThumbnail card={card} />
+        <CardThumbnail
+          card={card}
+          thumbnail={thumbnail}
+          onUnavailable={(url) => setUnavailableUrls((previous) => [...previous, url])}
+        />
       </button>
-      {card.thumbnailUrl && (
+      {thumbnail && (
         <ImageLightbox
-          src={card.thumbnailUrl}
-          alt={card.name}
+          src={thumbnail.url}
+          alt={thumbnail.altText || card.name}
+          caption={thumbnail.type === 'RENDU_3D' ? renderNotice(thumbnail.url) : undefined}
           isOpen={lightboxOpen}
           onClose={() => setLightboxOpen(false)}
         />
@@ -84,14 +103,16 @@ function UnitCardView({
       </div>
 
       <div className="mt-2 border-t border-line p-5 pt-4">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[11px] font-medium uppercase tracking-wide text-muted">
-            {MARKET_STUDY_MODE ? 'Prix indicatif' : 'À partir de'}
-          </span>
-          <span className="text-base font-semibold text-laterite">{card.priceFormatted}</span>
-        </div>
+        {!MARKET_STUDY_MODE && (
+          <div className="mb-4 flex items-baseline justify-between gap-2">
+            <span className="text-[11px] font-medium uppercase tracking-wide text-muted">
+              À partir de
+            </span>
+            <span className="text-base font-semibold text-laterite">{card.priceFormatted}</span>
+          </div>
+        )}
 
-        <div className="mt-4">
+        <div>
           {MARKET_STUDY_MODE || card.isSoldOut ? (
             <div className="grid grid-cols-1 gap-2">
               <button
@@ -173,7 +194,7 @@ export default function CatalogueGrid({ onOpenUnit, onOpenReservation }: Catalog
           .map((group) => selectRepresentativeUnit(group.units)?.id)
           .filter((id): id is string => id !== undefined);
         const units = await Promise.all(representativeIds.map((id) => fetchUnit(id)));
-        setCards(buildCards(groups, units));
+        setCards(buildCards(groups, units.map(publicCatalogUnit)));
       })
       .catch((cause) => {
         console.warn('[catalogue] grille indisponible :', cause);
@@ -226,7 +247,7 @@ export default function CatalogueGrid({ onOpenUnit, onOpenReservation }: Catalog
           </h2>
           {MARKET_STUDY_MODE && (
             <p className="mt-2 text-sm text-muted">
-              Prix et plans indicatifs · aucune vente en cours.
+              Surfaces indicatives · aucune vente en cours.
             </p>
           )}
         </div>

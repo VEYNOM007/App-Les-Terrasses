@@ -35,7 +35,7 @@ export default function SurveyCta() {
               </ul>
 
               <a href={SURVEY_PATH} className="btn-primary mt-8">
-                Répondre au questionnaire
+                Donnez votre avis
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </a>
             </div>

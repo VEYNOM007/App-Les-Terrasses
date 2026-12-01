@@ -23,7 +23,7 @@ export default function MarketStudyBanner() {
           href={SURVEY_PATH}
           className="text-xs font-semibold text-laterite underline-offset-4 hover:underline"
         >
-          Donner mon avis →
+          Donnez votre avis →
         </a>
       </div>
     </div>

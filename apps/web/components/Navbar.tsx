@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React, { useState } from 'react';
 import { User, LogOut, ShieldCheck, Menu, X, ArrowRight } from 'lucide-react';
 import { useAuth } from './AuthProvider';
@@ -41,9 +42,9 @@ export default function Navbar({ variant = 'light' }: NavbarProps) {
       aria-label="Navigation principale"
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <a href="/" className="shrink-0 hover:opacity-90" aria-label="Accueil">
+        <Link prefetch={false} href="/" className="shrink-0 hover:opacity-90" aria-label="Accueil">
           <Brand compact variant={dark ? 'onDark' : 'onLight'} />
-        </a>
+        </Link>
 
         {/* Liens desktop */}
         <div className="hidden items-center gap-7 text-sm md:flex">

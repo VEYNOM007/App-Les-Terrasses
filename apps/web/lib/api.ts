@@ -81,6 +81,7 @@ export function register(data: {
 }
 
 export function setup(data: {
+  bootstrapToken: string;
   email: string;
   phone: string;
   password: string;

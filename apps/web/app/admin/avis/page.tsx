@@ -69,21 +69,27 @@ export default function AdminAvisPage() {
   const [source, setSource] = useState('ALL');
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(() =>
+    fetchAdminSurveys()
+      .then(setEntries)
+      .catch((cause) => {
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : 'Impossible de charger les réponses au questionnaire.',
+        );
+      })
+      .finally(() => {
+        setLoading(false);
+      }),
+    [],
+  );
+
+  const reload = () => {
     setLoading(true);
     setError('');
-    try {
-      setEntries(await fetchAdminSurveys());
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : 'Impossible de charger les réponses au questionnaire.',
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    return load();
+  };
 
   useEffect(() => {
     void load();
@@ -152,7 +158,7 @@ export default function AdminAvisPage() {
 
           <div className="flex flex-wrap gap-2">
             <button
-              onClick={() => void load()}
+              onClick={() => void reload()}
               className="inline-flex items-center gap-2 rounded-lg border border-paper/20 px-3 py-2.5 text-xs text-paper/80 transition-colors hover:bg-paper/10"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -282,7 +288,7 @@ export default function AdminAvisPage() {
             <div>
               <p>{error}</p>
               <button
-                onClick={() => void load()}
+                onClick={() => void reload()}
                 className="mt-2 text-xs underline underline-offset-4"
               >
                 Réessayer

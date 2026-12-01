@@ -14,7 +14,9 @@ import {
 } from '@nestjs/common';
 import { Response } from 'express';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import { memoryStorage } from 'multer';
+import { validateUploadSignature } from '../../common/upload/validate-upload-signature';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { CurrentUser } from './current-user.decorator';
@@ -70,7 +72,7 @@ const kycFileInterceptor = FileFieldsInterceptor(
   ],
   {
     storage: memoryStorage(),
-    limits: { fileSize: KYC_MAX_SIZE },
+    limits: { fileSize: KYC_MAX_SIZE, files: 2, fields: 1, parts: 4, fieldSize: 1024, fieldNameSize: 32 },
     fileFilter: (_req, file, cb) => {
       if (!KYC_ALLOWED_MIMES.has(file.mimetype)) {
         cb(new BadRequestException('Format non supporté : PNG, JPG ou PDF uniquement.'), false);
@@ -109,6 +111,7 @@ export class AuthController {
   }
 
   @Post('setup')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @HttpCode(HttpStatus.CREATED)
   async setup(@Body() body: SetupDto, @Res({ passthrough: true }) res: Response) {
     const tokens = await this.authService.setupAdmin(body);
@@ -174,6 +177,7 @@ export class AuthController {
 
   @UseGuards(JwtAuthGuard)
   @Post('kyc')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseInterceptors(kycFileInterceptor)
   async uploadKyc(
     @Body() body: KycUploadDto,
@@ -181,6 +185,8 @@ export class AuthController {
     files: { recto?: Express.Multer.File[]; verso?: Express.Multer.File[] } | undefined,
     @CurrentUser() user: AuthUser,
   ) {
+    validateUploadSignature(files?.recto?.[0]);
+    validateUploadSignature(files?.verso?.[0]);
     return this.authService.uploadKyc(user.id, body.documentType, files);
   }
 }

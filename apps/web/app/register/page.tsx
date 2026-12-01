@@ -114,7 +114,7 @@ function RegisterForm() {
               <option value="FR">France (FR)</option>
               <option value="BE">Belgique (BE)</option>
               <option value="CA">Canada (CA)</option>
-              <option value="CI">Côte d'Ivoire (CI)</option>
+              <option value="CI">Côte d&apos;Ivoire (CI)</option>
               <option value="BJ">Bénin (BJ)</option>
               <option value="GN">Guinée (GN)</option>
               <option value="SN">Sénégal (SN)</option>

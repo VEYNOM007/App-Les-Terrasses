@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import React from 'react';
 import { WifiOff, RefreshCw, Home } from 'lucide-react';
 
@@ -21,24 +22,24 @@ export default function OfflinePage() {
           <h1 className="font-serif text-3xl font-semibold text-paper">Vous etes hors-ligne</h1>
           <p className="font-mono text-sm text-paper/70 leading-relaxed">
             Certaines pages sont deja en cache et accessibles.
-            Reconnectez-vous pour retrouver l'integralite du catalogue
+            Reconnectez-vous pour retrouver l&apos;integralite du catalogue
             et du suivi chantier.
           </p>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center pt-4">
-          <a
+          <Link prefetch={false}
             href="/"
             className="inline-flex items-center justify-center gap-2 bg-laterite hover:bg-laterite-light text-paper font-mono text-sm px-6 py-3 rounded transition-all"
           >
             <RefreshCw className="w-4 h-4" /> Reessayer
-          </a>
-          <a
+          </Link>
+          <Link prefetch={false}
             href="/"
             className="inline-flex items-center justify-center gap-2 border border-paper/30 hover:border-sand text-paper font-mono text-sm px-6 py-3 rounded transition-all"
           >
             <Home className="w-4 h-4" /> Accueil
-          </a>
+          </Link>
         </div>
 
         <p className="font-mono text-[11px] text-paper/45 pt-6 border-t border-paper/10">

@@ -166,23 +166,30 @@ export default function CatalogueGrid({ onOpenUnit, onOpenReservation }: Catalog
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(() =>
+    fetchTypologies()
+      .then(async (groups) => {
+        const representativeIds = groups
+          .map((group) => selectRepresentativeUnit(group.units)?.id)
+          .filter((id): id is string => id !== undefined);
+        const units = await Promise.all(representativeIds.map((id) => fetchUnit(id)));
+        setCards(buildCards(groups, units));
+      })
+      .catch((cause) => {
+        console.warn('[catalogue] grille indisponible :', cause);
+        setError('Le catalogue est momentanément indisponible.');
+      })
+      .finally(() => {
+        setLoading(false);
+      }),
+    [],
+  );
+
+  const reload = () => {
     setLoading(true);
     setError(null);
-    try {
-      const groups = await fetchTypologies();
-      const representativeIds = groups
-        .map((group) => selectRepresentativeUnit(group.units)?.id)
-        .filter((id): id is string => id !== undefined);
-      const units = await Promise.all(representativeIds.map((id) => fetchUnit(id)));
-      setCards(buildCards(groups, units));
-    } catch (cause) {
-      console.warn('[catalogue] grille indisponible :', cause);
-      setError('Le catalogue est momentanément indisponible.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    return load();
+  };
 
   const filters = useMemo(() => buildTypeFilters(cards), [cards]);
 
@@ -191,11 +198,9 @@ export default function CatalogueGrid({ onOpenUnit, onOpenReservation }: Catalog
   }, [load]);
 
   // Si le filtre actif disparaît après un rechargement, on retombe sur « Tous ».
-  useEffect(() => {
-    if (filterType !== 'ALL' && !filters.some((filter) => filter.key === filterType)) {
-      setFilterType('ALL');
-    }
-  }, [filterType, filters]);
+  if (filterType !== 'ALL' && !filters.some((filter) => filter.key === filterType)) {
+    setFilterType('ALL');
+  }
 
   const visibleCards = useMemo(
     () => (filterType === 'ALL' ? cards : cards.filter((card) => card.type === filterType)),
@@ -247,7 +252,7 @@ export default function CatalogueGrid({ onOpenUnit, onOpenReservation }: Catalog
       <div className="mt-8">
         {loading && <GridSkeleton />}
 
-        {!loading && error && <ErrorPanel message={error} onRetry={() => void load()} />}
+        {!loading && error && <ErrorPanel message={error} onRetry={() => void reload()} />}
 
         {!loading && !error && visibleCards.length === 0 && (
           <div className="card p-10 text-center text-sm text-muted">

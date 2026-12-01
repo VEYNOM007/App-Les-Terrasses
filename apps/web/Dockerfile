@@ -19,10 +19,13 @@ ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 # Mode étude de marché : inliné au build. Défaut = true.
 ARG NEXT_PUBLIC_MARKET_STUDY_MODE=true
 ENV NEXT_PUBLIC_MARKET_STUDY_MODE=$NEXT_PUBLIC_MARKET_STUDY_MODE
-COPY . .
+COPY apps/web/ apps/web/
 RUN pnpm --filter web build
 
-FROM base AS runner
+FROM node:22-alpine AS runner
+RUN apk upgrade --no-cache libcrypto3 libssl3 zlib \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+            /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0

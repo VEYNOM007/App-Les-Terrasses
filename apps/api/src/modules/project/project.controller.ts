@@ -12,7 +12,9 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import { memoryStorage } from 'multer';
+import { validateUploadSignature } from '../../common/upload/validate-upload-signature';
 import { ProjectService } from './project.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -39,7 +41,7 @@ const MEDIA_ALLOWED_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp', 'a
  */
 const unitMediaFileInterceptor = FileInterceptor('file', {
   storage: memoryStorage(),
-  limits: { fileSize: MEDIA_MAX_SIZE },
+  limits: { fileSize: MEDIA_MAX_SIZE, files: 1, fields: 4, parts: 6, fieldSize: 4096, fieldNameSize: 64 },
   fileFilter: (_req, file, cb) => {
     if (!MEDIA_ALLOWED_MIMES.has(file.mimetype)) {
       cb(new BadRequestException('Format non supporté : PNG, JPG, WebP ou PDF uniquement.'), false);
@@ -71,12 +73,14 @@ export class ProjectController {
   }
 
   @Post('projects/:projectId/image/upload')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseInterceptors(unitMediaFileInterceptor)
   uploadProjectImage(
     @Param('projectId') projectId: string,
     @UploadedFile() file: Express.Multer.File | undefined,
   ) {
     if (!file) throw new BadRequestException('Fichier manquant.');
+    validateUploadSignature(file);
     return this.projectService.uploadProjectImage(projectId, file);
   }
 
@@ -99,12 +103,14 @@ export class ProjectController {
   }
 
   @Post('blocks/:blockId/image/upload')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseInterceptors(unitMediaFileInterceptor)
   uploadBlockImage(
     @Param('blockId') blockId: string,
     @UploadedFile() file: Express.Multer.File | undefined,
   ) {
     if (!file) throw new BadRequestException('Fichier manquant.');
+    validateUploadSignature(file);
     return this.projectService.uploadBlockImage(blockId, file);
   }
 
@@ -129,6 +135,7 @@ export class ProjectController {
   }
 
   @Post('units/:unitId/media/upload')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseInterceptors(unitMediaFileInterceptor)
   uploadMedia(
     @Param('unitId') unitId: string,
@@ -136,6 +143,7 @@ export class ProjectController {
     @UploadedFile() file: Express.Multer.File | undefined,
   ) {
     if (!file) throw new BadRequestException('Fichier manquant.');
+    validateUploadSignature(file);
     return this.projectService.uploadMedia(unitId, body, file);
   }
 

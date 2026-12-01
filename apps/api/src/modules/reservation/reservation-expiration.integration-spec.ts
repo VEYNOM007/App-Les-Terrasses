@@ -1,7 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import { BullModule, getQueueToken } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
+import { randomUUID } from 'node:crypto';
+import { Queue, QueueEvents, Worker } from 'bullmq';
 import { KycStatus, ReservationStatus, UnitStatus } from '@prisma/client';
 import { ReservationExpirationProcessor } from './reservation-expiration.processor';
 import { PrismaModule } from '../../common/prisma/prisma.module';
@@ -43,29 +44,22 @@ import {
 const EXPIRATION_QUEUE = 'reservation-expiration';
 const EXPIRATION_QUEUE_TOKEN = getQueueToken(EXPIRATION_QUEUE);
 const SHORT_EXPIRATION_DELAY_MS = 300;
-const WAIT_TIMEOUT_MS = 15_000;
-
-async function waitFor(
-  predicate: () => Promise<boolean>,
-  timeoutMs = WAIT_TIMEOUT_MS,
-  stepMs = 100,
-): Promise<void> {
-  const start = Date.now();
-  while (Date.now() - start < timeoutMs) {
-    if (await predicate()) {
-      return;
-    }
-    await new Promise((resolve) => setTimeout(resolve, stepMs));
-  }
-  throw new Error(`waitFor: condition non atteinte apres ${timeoutMs} ms`);
+const EVENT_TIMEOUT_MS = 3500;
+const repetitions = Number(process.env.JEST_EXPIRATION_REPETITIONS ?? '1');
+if (!Number.isInteger(repetitions) || repetitions < 1 || repetitions > 100) {
+  throw new Error('JEST_EXPIRATION_REPETITIONS doit être compris entre 1 et 100.');
 }
 
-describe('Expiration reservation - integration queue reelle (BullMQ + Redis)', () => {
+describe.each(Array.from({ length: repetitions }, (_, index) => index + 1))('Expiration reservation - BullMQ + Redis #%i', () => {
   let app: INestApplication;
   let queue: Queue;
-
-  const testPrisma = getTestPrisma();
+  let queueEvents: QueueEvents;
+  let worker: Worker;
+  let testPrisma: ReturnType<typeof getTestPrisma>;
   const notifyUser = jest.fn().mockResolvedValue({ id: 'notif-exp' });
+  const workerErrors: string[] = [];
+  const prefix = 'test-expiration-' + randomUUID();
+  const connection = { url: process.env.REDIS_URL ?? 'redis://localhost:6379' };
 
   /**
    * Cree un acheteur (avec le kycStatus voulu), une unite RESERVE et une
@@ -99,11 +93,10 @@ describe('Expiration reservation - integration queue reelle (BullMQ + Redis)', (
   }
 
   beforeAll(async () => {
+    testPrisma = getTestPrisma();
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [
-        BullModule.forRoot({
-          connection: { url: process.env.REDIS_URL ?? 'redis://localhost:6379' },
-        }),
+        BullModule.forRoot({ connection, prefix }),
         BullModule.registerQueue({ name: EXPIRATION_QUEUE }),
         PrismaModule,
         NotificationModule,
@@ -118,58 +111,97 @@ describe('Expiration reservation - integration queue reelle (BullMQ + Redis)', (
 
     app = moduleFixture.createNestApplication();
     await app.init();
-
     queue = app.get<Queue>(EXPIRATION_QUEUE_TOKEN);
+    worker = app.get(ReservationExpirationProcessor).worker;
+    worker.on('error', (error) => workerErrors.push(error.message));
+    queueEvents = new QueueEvents(EXPIRATION_QUEUE, { connection, prefix });
+    queueEvents.on('error', (error) => workerErrors.push(error.message));
+    await Promise.all([queue.waitUntilReady(), worker.waitUntilReady(), queueEvents.waitUntilReady()]);
+  });
 
-    // Repart d'une file vierge (un run tue laisse idealement un job delayed).
-    await queue.obliterate({ force: true });
+  beforeEach(() => {
+    worker.resume();
   });
 
   afterEach(async () => {
-    await queue.obliterate({ force: true });
-    notifyUser.mockClear();
-    await cleanupTestDatabase();
+    // Attendre la sortie du processeur avant de supprimer ses jobs et fixtures.
+    await worker.pause();
+    try {
+      expect(await queue.getActiveCount()).toBe(0);
+      expect(workerErrors).toEqual([]);
+    } finally {
+      workerErrors.length = 0;
+      await queue.obliterate();
+      notifyUser.mockClear();
+      await cleanupTestDatabase();
+    }
   });
 
   afterAll(async () => {
-    if (app) {
-      await app.close();
+    try {
+      await queueEvents?.close();
+    } finally {
+      try {
+        await app?.close();
+      } finally {
+        await disconnectTestPrisma();
+      }
     }
-    if (queue) {
-      await queue.close();
-    }
-    await disconnectTestPrisma();
   });
+
+  async function expire(reservationId: string): Promise<void> {
+    const job = await queue.add('expire-reservation', { reservationId }, {
+      delay: SHORT_EXPIRATION_DELAY_MS, jobId: reservationId,
+    });
+    await job.waitUntilFinished(queueEvents, EVENT_TIMEOUT_MS);
+  }
+
+  function waitForPostponement(id: string, initialDeadline: number): Promise<number> {
+    return new Promise((resolve, reject) => {
+      const signal = AbortSignal.timeout(EVENT_TIMEOUT_MS);
+      const onDelayed = ({ jobId, delay }: { jobId: string; delay: string | number }) => {
+        const deadline = Number(delay);
+        if (jobId !== id || deadline <= initialDeadline) return;
+        cleanup();
+        resolve(deadline);
+      };
+      const onTimeout = () => {
+        cleanup();
+        reject(new Error('Le worker n’a émis aucun événement de report.'));
+      };
+      const cleanup = () => {
+        queueEvents.off('delayed', onDelayed);
+        signal.removeEventListener('abort', onTimeout);
+      };
+      signal.addEventListener('abort', onTimeout, { once: true });
+      queueEvents.on('delayed', onDelayed);
+    });
+  }
 
   it('R1 - aucune piece KYC (NON_SOUMIS) : le job ANNULE la reservation et libere l\'unite', async () => {
     const { userId, unitId, reservationId } = await seedExpirableReservation(KycStatus.NON_SOUMIS);
 
-    await queue.add('expire-reservation', { reservationId }, { delay: SHORT_EXPIRATION_DELAY_MS, jobId: reservationId });
-
-    // Le Worker reel annule ~300 ms plus tard : reservation ANNULEE, unite DISPONIBLE.
-    await waitFor(async () => {
-      const res = await testPrisma.reservation.findUnique({ where: { id: reservationId } });
-      return res?.status === ReservationStatus.ANNULEE;
-    });
+    await expire(reservationId);
 
     const reservation = await testPrisma.reservation.findUnique({ where: { id: reservationId } });
     const unit = await testPrisma.unit.findUnique({ where: { id: unitId } });
     expect(reservation?.status).toBe(ReservationStatus.ANNULEE);
     expect(unit?.status).toBe(UnitStatus.DISPONIBLE);
     expect(notifyUser).toHaveBeenCalledWith(userId, expect.any(Object));
-    await waitFor(async () => (await queue.getJobState(reservationId)) === 'completed');
+    expect(await queue.getJobState(reservationId)).toBe('completed');
   });
 
   it('R2 - piece en cours d\'examen (EN_ATTENTE) : le job se REPORTE, reservation ET unite intouchees', async () => {
     const { unitId, reservationId } = await seedExpirableReservation(KycStatus.EN_ATTENTE);
 
-    await queue.add('expire-reservation', { reservationId }, { delay: SHORT_EXPIRATION_DELAY_MS, jobId: reservationId });
-
-    // Le worker est passe et a reporte le job en `delayed` (moveToDelayed).
-    await waitFor(async () => {
-      const state = await queue.getJobState(reservationId);
-      return state === 'delayed';
-    });
+    const timestamp = Date.now();
+    const [postponedUntil] = await Promise.all([
+      waitForPostponement(reservationId, timestamp + SHORT_EXPIRATION_DELAY_MS),
+      queue.add('expire-reservation', { reservationId }, {
+        timestamp, delay: SHORT_EXPIRATION_DELAY_MS, jobId: reservationId,
+      }),
+    ]);
+    expect(postponedUntil).toBeGreaterThanOrEqual(timestamp + 60 * 60 * 1000);
 
     const reservation = await testPrisma.reservation.findUnique({ where: { id: reservationId } });
     const unit = await testPrisma.unit.findUnique({ where: { id: unitId } });
@@ -178,20 +210,12 @@ describe('Expiration reservation - integration queue reelle (BullMQ + Redis)', (
     expect(notifyUser).not.toHaveBeenCalled();
     expect(await queue.getJobState(reservationId)).toBe('delayed');
 
-    // Nettoie le job reporte pour ne pas polluer les tests suivants.
-    await queue.remove(reservationId);
   });
 
   it('R3 - piece rejetee (REJETE) : le job reprend et ANNULE la reservation', async () => {
     const { unitId, reservationId } = await seedExpirableReservation(KycStatus.REJETE);
 
-    await queue.add('expire-reservation', { reservationId }, { delay: SHORT_EXPIRATION_DELAY_MS, jobId: reservationId });
-
-    await waitFor(async () => {
-      const res = await testPrisma.reservation.findUnique({ where: { id: reservationId } });
-      return res?.status === ReservationStatus.ANNULEE;
-    });
-
+    await expire(reservationId);
     const unit = await testPrisma.unit.findUnique({ where: { id: unitId } });
     expect(unit?.status).toBe(UnitStatus.DISPONIBLE);
   });
@@ -199,13 +223,7 @@ describe('Expiration reservation - integration queue reelle (BullMQ + Redis)', (
   it('R4 - piece validee mais acompte non paye (VALIDE) : le job reprend et ANNULE', async () => {
     const { unitId, reservationId } = await seedExpirableReservation(KycStatus.VALIDE);
 
-    await queue.add('expire-reservation', { reservationId }, { delay: SHORT_EXPIRATION_DELAY_MS, jobId: reservationId });
-
-    await waitFor(async () => {
-      const res = await testPrisma.reservation.findUnique({ where: { id: reservationId } });
-      return res?.status === ReservationStatus.ANNULEE;
-    });
-
+    await expire(reservationId);
     const unit = await testPrisma.unit.findUnique({ where: { id: unitId } });
     expect(unit?.status).toBe(UnitStatus.DISPONIBLE);
   });
@@ -225,9 +243,7 @@ describe('Expiration reservation - integration queue reelle (BullMQ + Redis)', (
       },
     });
 
-    await queue.add('expire-reservation', { reservationId: reservation.id }, { delay: SHORT_EXPIRATION_DELAY_MS, jobId: reservation.id });
-
-    await waitFor(async () => (await queue.getJobState(reservation.id)) === 'completed');
+    await expire(reservation.id);
 
     const resAfter = await testPrisma.reservation.findUnique({ where: { id: reservation.id } });
     const unitAfter = await testPrisma.unit.findUnique({ where: { id: unit.id } });

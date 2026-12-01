@@ -65,36 +65,37 @@ export class AuthService {
     return this.issueTokens(user);
   }
 
-  /**
-   * Setup du premier administrateur. Ne fonctionne qu'une seule fois :
-   * si un ADMIN existe déjà en base, la requête est rejetée.
-   *
-   * Pattern "first-run" (WordPress, Ghost, etc.) : pas de clé secrète
-   * côté client, pas de variable d'env à configurer. L'endpoint est
-   * inoffensif tant qu'il y a déjà un admin.
-   */
-  async setupAdmin(data: { email: string; phone: string; password: string; fullName: string; country?: string }) {
-    const adminCount = await this.prisma.user.count({ where: { role: UserRole.ADMIN } });
-    if (adminCount > 0) {
-      throw new ForbiddenException('Un administrateur existe déjà. Utilisez la page de connexion.');
+  async setupAdmin(data: { email: string; phone: string; password: string; fullName: string; country?: string; bootstrapToken: string }) {
+    const configuredToken = process.env.ADMIN_BOOTSTRAP_TOKEN;
+    if (!configuredToken || !/^[0-9a-f]{64}$/.test(configuredToken) ||
+        typeof data.bootstrapToken !== 'string' || !/^[0-9a-f]{64}$/.test(data.bootstrapToken) ||
+        !crypto.timingSafeEqual(Buffer.from(configuredToken, 'hex'), Buffer.from(data.bootstrapToken, 'hex'))) {
+      throw new ForbiddenException('Initialisation administrateur non autorisée.');
     }
 
     const email = data.email.trim().toLowerCase();
-    const existing = await this.prisma.user.findFirst({
-      where: { OR: [{ email }, { phone: data.phone }] },
-    });
-    if (existing) throw new ConflictException('Email ou téléphone déjà utilisé.');
-
     const passwordHash = await bcrypt.hash(data.password, 10);
-    const user = await this.prisma.user.create({
-      data: {
-        email,
-        phone: data.phone,
-        passwordHash,
-        fullName: data.fullName,
-        country: data.country ?? 'TG',
-        role: UserRole.ADMIN,
-      },
+    const user = await this.prisma.$transaction(async (prisma) => {
+      // Le verrou PostgreSQL couvre le contrôle et la création entre les instances API.
+      await prisma.$executeRaw`SELECT pg_advisory_xact_lock(1464820302, 1)`;
+      const adminCount = await prisma.user.count({ where: { role: UserRole.ADMIN } });
+      if (adminCount > 0) {
+        throw new ForbiddenException('Un administrateur existe déjà. Utilisez la page de connexion.');
+      }
+
+      const existing = await prisma.user.findFirst({ where: { OR: [{ email }, { phone: data.phone }] } });
+      if (existing) throw new ConflictException('Email ou téléphone déjà utilisé.');
+
+      return prisma.user.create({
+        data: {
+          email,
+          phone: data.phone,
+          passwordHash,
+          fullName: data.fullName,
+          country: data.country ?? 'TG',
+          role: UserRole.ADMIN,
+        },
+      });
     });
 
     return this.issueTokens(user);

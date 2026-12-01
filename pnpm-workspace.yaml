@@ -23,6 +23,22 @@ minimumReleaseAgeStrict: true
 # dernière branche mature compatible, sans exception au garde-fou.
 overrides:
   esbuild: 0.27.2
+  '@nestjs/platform-express@10.4.22>multer': 2.5.0
+  '@nestjs/platform-express@10.4.22>express': 4.22.3
+  'body-parser@>=1.0.0 <1.20.9': 1.20.9
+  'proxy-addr@<2.0.8': 2.0.8
+  'brace-expansion@>=1.0.0 <1.1.20': 1.1.20
+  'fast-xml-parser@5.2.5': 5.5.6
+  'nanoid@>=3.0.0 <3.3.18': 3.3.18
+  'source-map-js@<1.2.2': 1.2.2
+  'brace-expansion@>=2.0.0 <2.1.6': 2.1.6
+  'fast-uri@>=3.0.0 <3.1.7': 3.1.7
+  'glob@>=10.2.0 <10.5.0': 10.5.0
+  'handlebars@>=4.0.0 <4.7.10': 4.7.10
+  'js-yaml@>=3.0.0 <3.15.2': 3.15.2
+  'js-yaml@>=4.0.0 <4.3.2': 4.3.2
+  'picomatch@>=4.0.0 <4.0.4': 4.0.4
+  'vite@>=7.0.0 <7.3.7': 7.3.7
 
 # 2) allowBuilds : seuls les paquets listés ici peuvent exécuter leurs
 #    scripts de build (postinstall/install/preinstall). Tout autre paquet

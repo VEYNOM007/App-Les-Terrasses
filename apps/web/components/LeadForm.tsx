@@ -53,7 +53,7 @@ export default function LeadForm() {
             </h2>
 
             <p className="text-sm text-paper/70 leading-relaxed">
-              Laissez vos coordonnées pour recevoir la grille de prix en avant-première, les plans d'architecte détaillés et une offre de lancement réservée aux 30 premiers inscrits.
+              Laissez vos coordonnées pour recevoir la grille de prix en avant-première, les plans d&apos;architecte détaillés et une offre de lancement réservée aux 30 premiers inscrits.
             </p>
 
             <div className="p-4 bg-paper/5 border-l-2 border-laterite-light rounded-r font-mono text-xs text-sand">
@@ -140,7 +140,7 @@ export default function LeadForm() {
                   Recevoir les informations de lancement →
                 </button>
                 <p className="text-[11px] font-mono text-paper/45 text-center">
-                  Vous serez recontacté sous 48h ouvrées par l'équipe commerciale.
+                  Vous serez recontacté sous 48h ouvrées par l&apos;équipe commerciale.
                 </p>
               </form>
             ) : (

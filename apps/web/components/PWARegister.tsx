@@ -101,7 +101,7 @@ export default function PWARegister() {
             </div>
             <div className="flex-1 space-y-2">
               <div className="font-mono text-xs text-paper/80">
-                Une nouvelle version de l'application est disponible.
+                Une nouvelle version de l&apos;application est disponible.
               </div>
               <div className="flex gap-2">
                 <button
@@ -134,7 +134,7 @@ export default function PWARegister() {
                 Installer Immo Les Terrasses
               </div>
               <div className="font-mono text-[11px] text-paper/70">
-                Acces direct depuis votre ecran d'accueil, fonctionnement hors-ligne.
+                Acces direct depuis votre ecran d&apos;accueil, fonctionnement hors-ligne.
               </div>
               <div className="flex gap-2 pt-1">
                 <button

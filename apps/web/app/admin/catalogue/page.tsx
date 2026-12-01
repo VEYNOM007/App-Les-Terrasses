@@ -80,7 +80,7 @@ function flattenAdminUnits(projects: AdminProject[]): CatalogUnit[] {
 }
 
 export default function AdminCataloguePage() {
-  const [data, setData] = useState<ComplexInfo | null>(null);
+  const [data, setData] = useState<ComplexInfo | null>(DEFAULT_COMPLEX_DATA);
   const [projectId, setProjectId] = useState<string | null>(null);
   const [editingView, setEditingView] = useState<ComplexView | null>(null);
   const [viewImageFile, setViewImageFile] = useState<File | null>(null);
@@ -88,10 +88,6 @@ export default function AdminCataloguePage() {
   const [viewImageError, setViewImageError] = useState('');
   const [savedSuccess, setSavedSuccess] = useState<boolean>(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setData(DEFAULT_COMPLEX_DATA);
-  }, []);
 
   // ── Section « Unités de la base (API) » — persistance réelle ──
   const [units, setUnits] = useState<CatalogUnit[]>([]);
@@ -132,47 +128,54 @@ export default function AdminCataloguePage() {
   const [deletingUnit, setDeletingUnit] = useState(false);
   const [blockViews, setBlockViews] = useState<Record<string, CatalogBlockView[] | null>>({});
 
-  const loadApiUnits = useCallback(async () => {
+  const loadApiUnits = useCallback(() =>
+    fetchAdminProjects()
+      .then(async (projects) => {
+        setAdminProjects(projects);
+        const project = projects[0];
+        if (project) {
+          setProjectId(project.id);
+          setData((previous) => {
+            if (!previous) return previous;
+            const marketing = project.marketingInfo;
+            return {
+              ...previous,
+              name: marketing?.name ?? project.name,
+              location: marketing?.location ?? project.location,
+              titleDeed: marketing?.titleDeed ?? previous.titleDeed,
+              totalLandArea: marketing?.totalLandArea ?? previous.totalLandArea,
+              deliveryDate: marketing?.deliveryDate ?? previous.deliveryDate,
+              notaryName: marketing?.notaryName ?? previous.notaryName,
+              escrowBank: marketing?.escrowBank ?? previous.escrowBank,
+              views: project.views ?? [],
+            };
+          });
+        }
+        // Source admin uniquement (GET /admin/projects) : seule à montrer les
+        // ARCHIVE (restauration en un clic) et les blocs réels du formulaire
+        // d'ajout — le catalogue public exclut les deux.
+        setUnits(flattenAdminUnits(projects));
+        const blockViewEntries = await Promise.all(
+          projects.flatMap((project) =>
+            project.blocks.map(async (block) => [block.id, await adminGetBlockViews(block.id)] as const),
+          ),
+        );
+        setBlockViews(Object.fromEntries(blockViewEntries));
+      })
+      .catch((e) => {
+        setUnitsError(e instanceof Error ? e.message : 'Impossible de charger les unités.');
+      })
+      .finally(() => {
+        setLoadingUnits(false);
+      }),
+    [],
+  );
+
+  const reloadApiUnits = () => {
     setLoadingUnits(true);
     setUnitsError('');
-    try {
-      const projects = await fetchAdminProjects();
-      setAdminProjects(projects);
-      const project = projects[0];
-      if (project) {
-        setProjectId(project.id);
-        setData((previous) => {
-          if (!previous) return previous;
-          const marketing = project.marketingInfo;
-          return {
-            ...previous,
-            name: marketing?.name ?? project.name,
-            location: marketing?.location ?? project.location,
-            titleDeed: marketing?.titleDeed ?? previous.titleDeed,
-            totalLandArea: marketing?.totalLandArea ?? previous.totalLandArea,
-            deliveryDate: marketing?.deliveryDate ?? previous.deliveryDate,
-            notaryName: marketing?.notaryName ?? previous.notaryName,
-            escrowBank: marketing?.escrowBank ?? previous.escrowBank,
-            views: project.views ?? [],
-          };
-        });
-      }
-      // Source admin uniquement (GET /admin/projects) : seule à montrer les
-      // ARCHIVE (restauration en un clic) et les blocs réels du formulaire
-      // d'ajout — le catalogue public exclut les deux.
-      setUnits(flattenAdminUnits(projects));
-      const blockViewEntries = await Promise.all(
-        projects.flatMap((project) =>
-          project.blocks.map(async (block) => [block.id, await adminGetBlockViews(block.id)] as const),
-        ),
-      );
-      setBlockViews(Object.fromEntries(blockViewEntries));
-    } catch (e) {
-      setUnitsError(e instanceof Error ? e.message : 'Impossible de charger les unités.');
-    } finally {
-      setLoadingUnits(false);
-    }
-  }, []);
+    return loadApiUnits();
+  };
 
   useEffect(() => {
     void loadApiUnits();
@@ -421,7 +424,7 @@ export default function AdminCataloguePage() {
         highlights,
         virtualTourUrl: newVirtualTour.trim() || undefined,
       });
-      await loadApiUnits();
+      await reloadApiUnits();
       setSelectedUnitId(created.id);
       setAddMode(false);
       setNewSurface('');
@@ -579,7 +582,7 @@ export default function AdminCataloguePage() {
       {savedSuccess && (
         <div className="bg-lagoon text-paper p-4 text-center font-mono text-xs flex items-center justify-center gap-2 font-bold transition-all">
           <CheckCircle className="w-5 h-5 text-paper" />
-          Modifications enregistrées avec succès ! Le catalogue public s'est mis à jour.
+          Modifications enregistrées avec succès ! Le catalogue public s&apos;est mis à jour.
         </div>
       )}
 
@@ -601,11 +604,11 @@ export default function AdminCataloguePage() {
                 <Database className="w-5 h-5 text-sand" /> Unités de la base (API)
               </h3>
               <p className="text-xs font-mono text-paper/60 mt-1">
-                Prix, statut et médias persistés en base via l'API — visibles par les visiteurs immédiatement.
+                Prix, statut et médias persistés en base via l&apos;API — visibles par les visiteurs immédiatement.
               </p>
             </div>
             <button
-              onClick={() => void loadApiUnits()}
+              onClick={() => void reloadApiUnits()}
               className="bg-paper/10 hover:bg-paper/20 text-paper font-mono text-xs px-4 py-2.5 rounded-lg inline-flex items-center gap-2 transition-all"
             >
               <RefreshCw className="w-3.5 h-3.5" /> Recharger
@@ -756,7 +759,7 @@ export default function AdminCataloguePage() {
                   </>
                 ) : (
                   <>
-                    <Plus className="w-4 h-4" /> Créer l'unité
+                    <Plus className="w-4 h-4" /> Créer l&apos;unité
                   </>
                 )}
               </button>
@@ -775,7 +778,7 @@ export default function AdminCataloguePage() {
               <div className="flex-1">
                 <p className="text-sm text-paper font-mono">{unitsError}</p>
                 <button
-                  onClick={() => void loadApiUnits()}
+                  onClick={() => void reloadApiUnits()}
                   className="mt-3 bg-paper/10 hover:bg-paper/20 text-paper font-mono text-xs px-4 py-2 rounded transition-all"
                 >
                   Réessayer
@@ -965,7 +968,7 @@ export default function AdminCataloguePage() {
                         </>
                       ) : (
                         <>
-                          <Save className="w-4 h-4" /> Enregistrer l'unité
+                          <Save className="w-4 h-4" /> Enregistrer l&apos;unité
                         </>
                       )}
                     </button>
@@ -1243,7 +1246,7 @@ export default function AdminCataloguePage() {
                 </span>
               </h3>
               <p className="text-xs font-mono text-paper/60">
-                Ajoutez ou éditez les vues (Plan de masse, Vue aérienne, Jardins) et leurs boutons d'accès.
+                Ajoutez ou éditez les vues (Plan de masse, Vue aérienne, Jardins) et leurs boutons d&apos;accès.
               </p>
             </div>
             <button
@@ -1335,7 +1338,7 @@ export default function AdminCataloguePage() {
                 <div className="sm:col-span-2">
                   <div className="border-t border-paper/15 pt-3 space-y-2">
                     <label className="block text-paper/70 font-mono text-xs">
-                      Upload depuis l'ordinateur (image de la vue — PNG, JPG, WebP)
+                      Upload depuis l&apos;ordinateur (image de la vue — PNG, JPG, WebP)
                     </label>
                     <input
                       type="file"
@@ -1362,7 +1365,7 @@ export default function AdminCataloguePage() {
                         </>
                       ) : (
                         <>
-                          <Image className="w-4 h-4" /> Uploader l'image
+                          <Image className="w-4 h-4" /> Uploader l&apos;image
                         </>
                       )}
                     </button>
@@ -1374,7 +1377,7 @@ export default function AdminCataloguePage() {
                       />
                     )}
                   </div>
-                  <label className="block text-paper/70 mb-1 mt-3">URL de l'image — laissez vide et utilisez « Uploader l'image » ci-dessus (ou collez une URL absolue https://…)</label>
+                  <label className="block text-paper/70 mb-1 mt-3">URL de l&apos;image — laissez vide et utilisez « Uploader l&apos;image » ci-dessus (ou collez une URL absolue https://…)</label>
                   <input
                     type="text"
                     value={editingView.imageUrl}

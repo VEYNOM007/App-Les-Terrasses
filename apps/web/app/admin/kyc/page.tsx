@@ -55,18 +55,25 @@ export default function AdminKycPage() {
   const [rejecting, setRejecting] = useState(false);
   const [actionError, setActionError] = useState('');
 
-  const load = useCallback(async () => {
+  const load = useCallback(() =>
+    fetchAdminKyc()
+      .then((data) => {
+        setEntries(data);
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : 'Impossible de charger les dossiers d\'identité.');
+      })
+      .finally(() => {
+        setLoading(false);
+      }),
+    [],
+  );
+
+  const reload = () => {
     setLoading(true);
     setError('');
-    try {
-      const data = await fetchAdminKyc();
-      setEntries(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Impossible de charger les dossiers d\'identité.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    return load();
+  };
 
   useEffect(() => {
     if (user) void load();
@@ -95,7 +102,7 @@ export default function AdminKycPage() {
     setConfirmingApproveId(null);
     try {
       await approveKyc(docId);
-      await load();
+      await reload();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Validation impossible.');
       setApprovingId(null);
@@ -115,7 +122,7 @@ export default function AdminKycPage() {
       await rejectKyc(docId, rejectReason.trim());
       setRejectingUserId(null);
       setRejectReason('');
-      await load();
+      await reload();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Rejet impossible.');
       setRejecting(false);
@@ -181,7 +188,7 @@ export default function AdminKycPage() {
             <div>
               <p className="text-sm text-paper font-mono">{error}</p>
               <button
-                onClick={() => void load()}
+                onClick={() => void reload()}
                 className="mt-3 bg-paper/10 hover:bg-paper/20 text-paper font-mono text-xs px-4 py-2 rounded transition-all"
               >
                 Réessayer

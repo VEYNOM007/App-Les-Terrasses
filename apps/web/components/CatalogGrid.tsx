@@ -86,22 +86,29 @@ export default function CatalogGrid() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(() =>
+    fetchTypologies()
+      .then((data) => {
+        const sorted = [...data].sort(
+          (a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type),
+        );
+        setGroups(sorted);
+      })
+      .catch((cause) => {
+        console.warn('[accueil] catalogue indisponible :', cause);
+        setError(true);
+      })
+      .finally(() => {
+        setLoading(false);
+      }),
+    [],
+  );
+
+  const reload = () => {
     setLoading(true);
     setError(false);
-    try {
-      const data = await fetchTypologies();
-      const sorted = [...data].sort(
-        (a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type),
-      );
-      setGroups(sorted);
-    } catch (cause) {
-      console.warn('[accueil] catalogue indisponible :', cause);
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    return load();
+  };
 
   useEffect(() => {
     void load();
@@ -138,7 +145,7 @@ export default function CatalogGrid() {
               <p className="text-xs text-muted">
                 Réessayez dans un instant ; vos données ne sont pas en cause.
               </p>
-              <button onClick={() => void load()} className="btn-outline !py-2.5 !text-xs">
+              <button onClick={() => void reload()} className="btn-outline !py-2.5 !text-xs">
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Réessayer
               </button>
             </div>

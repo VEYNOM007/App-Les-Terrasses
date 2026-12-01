@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
@@ -181,12 +182,12 @@ export default function AvisPage() {
     <main className="min-h-screen bg-cream text-body">
       <header className="border-b border-line bg-cream/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4 sm:px-6">
-          <a href="/" aria-label="Accueil">
+          <Link prefetch={false} href="/" aria-label="Accueil">
             <Brand compact />
-          </a>
-          <a href="/" className="text-xs font-medium text-muted hover:text-ink">
+          </Link>
+          <Link prefetch={false} href="/" className="text-xs font-medium text-muted hover:text-ink">
             Retour au site
-          </a>
+          </Link>
         </div>
       </header>
 
@@ -724,9 +725,9 @@ export default function AvisPage() {
               <a href="/catalogue" className="btn-primary">
                 Voir le catalogue 3D
               </a>
-              <a href="/" className="btn-outline">
+              <Link prefetch={false} href="/" className="btn-outline">
                 Retour à l&apos;accueil
-              </a>
+              </Link>
             </div>
           </section>
         )}

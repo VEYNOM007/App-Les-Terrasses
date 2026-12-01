@@ -2,7 +2,7 @@ import { IsEmail, IsOptional, IsString, Length, Matches, MaxLength, MinLength } 
 
 /**
  * DTO pour le premier setup admin (`POST /auth/setup`).
- * Identique au RegisterDto : même champs, pas de champ role.
+ * Requiert le jeton opérateur en plus des champs d’inscription.
  * Le role ADMIN est forcé côté service — un client ne peut pas se
  * promouvoir admin via ce champ.
  *
@@ -10,6 +10,10 @@ import { IsEmail, IsOptional, IsString, Length, Matches, MaxLength, MinLength } 
  * ADMIN existe en base, la requête est rejetée (403).
  */
 export class SetupDto {
+  @IsString()
+  @Matches(/^[0-9a-f]{64}$/)
+  bootstrapToken!: string;
+
   @IsEmail()
   email!: string;
 

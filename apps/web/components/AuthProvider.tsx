@@ -24,20 +24,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const hydrateSession = useCallback(async () => {
-    try {
-      const me = await fetchMe();
-      setUser(me);
-    } catch {
-      setUser(null);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    void hydrateSession();
-  }, [hydrateSession]);
+    let active = true;
+    void fetchMe().then(
+      (me) => { if (active) setUser(me); },
+      () => { if (active) setUser(null); },
+    ).finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   const login = useCallback(async (email: string, password: string) => {
     const { user: logged } = await apiLogin(email, password);

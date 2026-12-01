@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React, { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { LogIn, AlertTriangle, Loader2, ShieldCheck, Eye, EyeOff } from 'lucide-react';
@@ -133,9 +134,9 @@ function LoginForm() {
       {isAdminRedirect ? (
         <p className="mt-5 text-center font-mono text-xs text-paper/50">
           Accès réservé au promoteur. Retour au{' '}
-          <a href="/" className="text-lagoon-light hover:underline">
+          <Link prefetch={false} href="/" className="text-lagoon-light hover:underline">
             site public
-          </a>
+          </Link>
           .
         </p>
       ) : (

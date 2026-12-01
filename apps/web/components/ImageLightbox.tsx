@@ -17,21 +17,21 @@ interface ImageLightboxProps {
   initialIndex?: number;
 }
 
-export default function ImageLightbox({
+export default function ImageLightbox({ isOpen, ...props }: ImageLightboxProps) {
+  if (!isOpen) return null;
+  return <OpenImageLightbox key={props.initialIndex ?? 0} {...props} />;
+}
+
+function OpenImageLightbox({
   src,
   alt,
-  isOpen,
   onClose,
   gallery,
   initialIndex = 0,
-}: ImageLightboxProps) {
+}: Omit<ImageLightboxProps, 'isOpen'>) {
   const items = gallery ?? [{ src, alt }];
   const hasNav = items.length > 1;
   const [idx, setIdx] = useState(initialIndex);
-
-  useEffect(() => {
-    if (isOpen) setIdx(initialIndex);
-  }, [isOpen, initialIndex]);
 
   const goPrev = useCallback(() => {
     setIdx((i) => (i === 0 ? items.length - 1 : i - 1));
@@ -53,16 +53,13 @@ export default function ImageLightbox({
   );
 
   useEffect(() => {
-    if (!isOpen) return;
     document.addEventListener('keydown', handleKeyDown);
     document.body.style.overflow = 'hidden';
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = '';
     };
-  }, [isOpen, handleKeyDown]);
-
-  if (!isOpen) return null;
+  }, [handleKeyDown]);
 
   const current = items[idx] ?? items[0];
 

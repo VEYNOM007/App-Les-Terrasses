@@ -2,9 +2,16 @@
 
 import React, { useState } from 'react';
 import type { UnitDetailView } from '../../lib/catalog/unit-detail';
+import { TYPE_LABELS } from '../../lib/catalog/catalogue-grid';
 import ImageLightbox from '../ImageLightbox';
 import FinancialSimulator from './FinancialSimulator';
-import { MARKET_STUDY_MODE, SURVEY_PATH } from '../../lib/market-mode';
+import {
+  MARKET_STUDY_LABEL,
+  MARKET_STUDY_MODE,
+  SURVEY_PATH,
+  isStockImage,
+  renderNotice,
+} from '../../lib/market-mode';
 import {
   X,
   Building,
@@ -42,12 +49,16 @@ export default function Apartment3DModal({
   const [showOptionModal, setShowOptionModal] = useState<boolean>(false);
   const [optionHeld, setOptionHeld] = useState<boolean>(false);
   const [photoLightboxOpen, setPhotoLightboxOpen] = useState(false);
+  const [unavailableUrls, setUnavailableUrls] = useState<string[]>([]);
 
   if (!isOpen || !unit) return null;
 
   const photos = unit.gallery.filter(
-    (media) => media.type === 'RENDU_3D' || media.type === 'PHOTO' || media.type === 'PHOTO_REELLE',
+    (media) => media.type !== 'PLAN' && media.url && !unavailableUrls.includes(media.url),
   );
+  const markUnavailable = (url: string) => {
+    setUnavailableUrls((previous) => previous.includes(url) ? previous : [...previous, url]);
+  };
   const safeIdx = photos.length > 0 ? activePhotoIdx % photos.length : 0;
   const currentPhoto = photos[safeIdx];
   const planUrl = unit.planUrl;
@@ -76,7 +87,7 @@ export default function Apartment3DModal({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="eyebrow text-laterite">{unit.blockName}</span>
-                {unit.statusLabel && (
+                {!MARKET_STUDY_MODE && unit.statusLabel && (
                   <span className="rounded border border-laterite/20 bg-laterite/10 px-2 py-0.5 text-[10px] font-medium text-laterite">
                     {unit.statusLabel}
                   </span>
@@ -145,21 +156,25 @@ export default function Apartment3DModal({
                 <>
                   <div className="group relative flex aspect-video items-center justify-center overflow-hidden rounded-xl border border-line bg-cream-deep shadow-card">
                     <img
+                      key={currentPhoto.url}
                       src={currentPhoto.url}
                       alt={currentPhoto.altText}
                       className="h-full w-full cursor-zoom-in object-cover"
                       onClick={() => setPhotoLightboxOpen(true)}
+                      onError={() => markUnavailable(currentPhoto.url)}
                     />
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/80 via-transparent to-transparent" />
 
                     <div className="absolute inset-x-4 bottom-4 flex items-center justify-between gap-3 rounded-lg border border-white/20 bg-ink/80 p-3 backdrop-blur-md">
                       <div>
-                        <span className="rounded border border-laterite/40 bg-laterite/30 px-2 py-0.5 text-[10px] uppercase text-white">
-                          {currentPhoto.mediaLabel}
+                        <span className="rounded border border-laterite/40 bg-laterite/30 px-2 py-0.5 text-xs font-medium text-white">
+                          {currentPhoto.isRendu3D ? renderNotice(currentPhoto.url) : currentPhoto.mediaLabel}
                         </span>
-                        <h4 className="mt-1 font-serif text-sm font-semibold text-white">
-                          {currentPhoto.altText}
-                        </h4>
+                        {(!MARKET_STUDY_MODE || !isStockImage(currentPhoto.url)) && (
+                          <h4 className="mt-1 font-serif text-sm font-semibold text-white">
+                            {currentPhoto.altText}
+                          </h4>
+                        )}
                       </div>
                       <span className="text-xs text-white/70">
                         {safeIdx + 1} / {photos.length}
@@ -205,9 +220,14 @@ export default function Apartment3DModal({
                             : 'border-line opacity-70 hover:opacity-100'
                         }`}
                       >
-                        <img src={photo.url} alt={photo.altText} className="h-full w-full object-cover" />
+                        <img
+                          src={photo.url}
+                          alt={photo.altText}
+                          className="h-full w-full object-cover"
+                          onError={() => markUnavailable(photo.url)}
+                        />
                         <span className="absolute bottom-1 right-1 rounded bg-ink/80 px-1 text-[9px] text-white">
-                          {photo.isRendu3D ? '3D' : 'PH'}
+                          {photo.isRendu3D && !isStockImage(photo.url) ? '3D' : 'PH'}
                         </span>
                       </button>
                     ))}
@@ -216,7 +236,7 @@ export default function Apartment3DModal({
               ) : (
                 <div className="space-y-2 rounded-xl border border-line bg-cream p-10 text-center text-xs text-muted">
                   <ImageOff className="mx-auto h-8 w-8 text-muted/60" />
-                  <p>Aucun visuel disponible pour cette unité.</p>
+                  <p>{unit.typeLabel === TYPE_LABELS.T5 ? 'Visuel à venir' : 'Aucun visuel disponible pour cette unité.'}</p>
                 </div>
               )}
             </div>
@@ -272,13 +292,13 @@ export default function Apartment3DModal({
 
           {!MARKET_STUDY_MODE && activeTab === 'finance' && <FinancialSimulator unitId={unit.id} />}
 
-          {unit.description && (
+          {!MARKET_STUDY_MODE && unit.description && (
             <div className="rounded-xl border border-line bg-cream p-4">
               <p className="text-sm leading-relaxed text-ink/80">{unit.description}</p>
             </div>
           )}
 
-          {unit.highlights.length > 0 && (
+          {!MARKET_STUDY_MODE && unit.highlights.length > 0 && (
             <div className="rounded-xl border border-line bg-white p-4">
               <div className="flex flex-wrap gap-2">
                 {unit.highlights.map((feature) => (
@@ -297,15 +317,19 @@ export default function Apartment3DModal({
 
         {/* Pied : prix + actions */}
         <div className="flex shrink-0 flex-col justify-between gap-4 border-t border-line bg-white p-4 sm:flex-row sm:items-center sm:p-5">
-          <div>
-            <div className="text-[11px] uppercase tracking-wide text-muted">
-              {MARKET_STUDY_MODE ? 'Prix indicatif' : 'Prix du bien'}
-              {unit.statusLabel ? ` · ${unit.statusLabel}` : ''}
+          {MARKET_STUDY_MODE ? (
+            <p className="text-sm font-medium text-muted">{MARKET_STUDY_LABEL}</p>
+          ) : (
+            <div>
+              <div className="text-[11px] uppercase tracking-wide text-muted">
+                Prix du bien
+                {unit.statusLabel ? ` · ${unit.statusLabel}` : ''}
+              </div>
+              <div className="text-xl font-semibold text-laterite sm:text-2xl">
+                {unit.priceFormatted}
+              </div>
             </div>
-            <div className="text-xl font-semibold text-laterite sm:text-2xl">
-              {unit.priceFormatted}
-            </div>
-          </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-3">
             {MARKET_STUDY_MODE ? (
@@ -427,7 +451,11 @@ export default function Apartment3DModal({
           alt={currentPhoto.altText}
           isOpen={photoLightboxOpen}
           onClose={() => setPhotoLightboxOpen(false)}
-          gallery={photos.map((photo) => ({ src: photo.url, alt: photo.altText }))}
+          gallery={photos.map((photo) => ({
+            src: photo.url,
+            alt: photo.altText,
+            caption: photo.isRendu3D ? renderNotice(photo.url) : undefined,
+          }))}
           initialIndex={safeIdx}
         />
       )}

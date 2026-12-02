@@ -81,6 +81,7 @@ export function register(data: {
 }
 
 export function setup(data: {
+  bootstrapToken: string;
   email: string;
   phone: string;
   password: string;
@@ -1002,6 +1003,9 @@ export interface AdminSurveyEntry {
   budget: string;
   budgetCurrency: string;
   size: string;
+  acquisitionHorizon: string | null;
+  livingArea: string | null;
+  financingMode: string | null;
   decisionMakers: string[];
   blockers: string[];
   reassurances: string[];
@@ -1019,9 +1023,44 @@ export function fetchAdminSurveys(): Promise<AdminSurveyEntry[]> {
   return apiFetch<AdminSurveyEntry[]>('/v1/admin/surveys');
 }
 
-/** URL de l'export CSV, filtrée par source si fournie. */
-export function adminSurveyExportUrl(source?: string): string {
-  const query = source ? `?source=${encodeURIComponent(source)}` : '';
-  return `${API_BASE_URL}/v1/admin/surveys/export.csv${query}`;
+export interface SurveyFunnelRow {
+  date: string;
+  source: string | null;
+  visits: number;
+  opened: number;
+  started: number;
+  submitted: number;
+  contacts: number;
+  conversionRate: number;
+  abandonmentRate: number | null;
+}
+
+export interface SurveyDateRange {
+  from: string;
+  to: string;
+}
+
+export function fetchSurveyFunnel(period: SurveyDateRange, signal?: AbortSignal) {
+  const query = new URLSearchParams({ from: period.from, to: period.to });
+  return apiFetch<SurveyDateRange & {
+    dateBasis: 'visit_utc';
+    enabled: boolean;
+    rows: SurveyFunnelRow[];
+  }>(`/v1/admin/surveys/funnel?${query}`, { signal });
+}
+
+export const SURVEY_WITHOUT_SOURCE = 'WITHOUT_SOURCE';
+
+export function adminSurveyExportUrl(
+  kind: 'internal' | 'architect' | 'contacts',
+  source?: string,
+): string {
+  const filename = { internal: 'export.csv', architect: 'export-architecte.csv', contacts: 'export-contacts.csv' }[kind];
+  const query = kind === 'architect' || !source
+    ? ''
+    : source === SURVEY_WITHOUT_SOURCE
+      ? '?withoutSource=true'
+      : `?source=${encodeURIComponent(source)}`;
+  return `${API_BASE_URL}/v1/admin/surveys/${filename}${query}`;
 }
 

@@ -3,6 +3,12 @@ import { buildSubmission } from './validation';
 import { initialAnswers } from './questions';
 
 describe('buildSubmission - otherAnswers', () => {
+  it.each(['EUROPE_AUTRE', 'AUTRE'])('transmet la précision pour %s', (residence) => {
+    const answers = initialAnswers();
+    answers.residence = residence;
+    answers.otherAnswers = { residence: '  Ville fictive  ' };
+    expect(buildSubmission(answers, null).otherAnswers).toEqual({ residence: 'Ville fictive' });
+  });
   it('n\'ajoute pas otherAnswers si "Autre" non coché (freins)', () => {
     const answers = initialAnswers();
     answers.blockers = ['PRIX'];

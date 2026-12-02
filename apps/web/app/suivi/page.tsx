@@ -440,7 +440,7 @@ export default function SuiviAcquereur() {
               Suivi de mon Logement & Échéancier
             </h1>
             <p className="text-xs text-paper/60 font-mono mt-1">
-              Bonjour {user.fullName} — vos réservations et l'avancement du chantier.
+              Bonjour {user.fullName} — vos réservations et l&apos;avancement du chantier.
             </p>
           </div>
         </div>
@@ -469,8 +469,8 @@ export default function SuiviAcquereur() {
             </div>
             <h3 className="font-serif text-xl font-semibold text-paper">Aucune réservation en cours</h3>
             <p className="text-xs text-paper/60 font-mono max-w-md mx-auto">
-              Vous n'avez pas encore réservé de logement. Parcourez le catalogue et réservez votre
-              unité pour activer votre suivi d'échéancier et de chantier.
+              Vous n&apos;avez pas encore réservé de logement. Parcourez le catalogue et réservez votre
+              unité pour activer votre suivi d&apos;échéancier et de chantier.
             </p>
             <a
               href={hasAvailableUnits ? '/catalogue' : '/#reserver'}
@@ -843,13 +843,13 @@ export default function SuiviAcquereur() {
         {/* Vérification d'identité (KYC) */}
         <div className="bg-ink-card border border-paper/20 rounded-md p-6">
           <h3 className="font-serif text-xl font-semibold text-paper mb-4 flex items-center gap-2">
-            <UserCheck className="w-5 h-5 text-lagoon-light" /> Vérification d'identité
+            <UserCheck className="w-5 h-5 text-lagoon-light" /> Vérification d&apos;identité
           </h3>
 
           {kycLoading ? (
             <div className="flex items-center gap-3 font-mono text-xs text-paper/60 py-6">
               <Loader2 className="w-4 h-4 animate-spin text-laterite-light" /> Chargement de votre
-              dossier d'identité…
+              dossier d&apos;identité…
             </div>
           ) : kycError ? (
             <div className="flex items-center gap-3 text-xs font-mono text-laterite-light">
@@ -900,7 +900,7 @@ export default function SuiviAcquereur() {
 
               {kyc.kycStatus === 'EN_ATTENTE' && (
                 <p className="text-xs text-sand font-mono">
-                  Votre pièce est en cours de vérification par l'administration. La signature de vos
+                  Votre pièce est en cours de vérification par l&apos;administration. La signature de vos
                   contrats sera possible dès la validation.
                 </p>
               )}
@@ -920,7 +920,7 @@ export default function SuiviAcquereur() {
 
               {kyc.kycStatus === 'NON_SOUMIS' && (
                 <p className="text-xs text-paper/60 font-mono">
-                  Pour pouvoir signer vos contrats, envoyez une pièce d'identité en cours de
+                  Pour pouvoir signer vos contrats, envoyez une pièce d&apos;identité en cours de
                   validité. Elle sera vérifiée par notre administration.
                 </p>
               )}
@@ -936,7 +936,7 @@ export default function SuiviAcquereur() {
                   disabled={kycUploading || kyc.kycStatus === 'EN_ATTENTE'}
                   className="bg-ink border border-paper/25 rounded px-3 py-2 text-sm font-mono text-paper focus:border-laterite-light focus:outline-none disabled:opacity-50"
                 >
-                  <option value="cni">Carte d'identité nationale</option>
+                  <option value="cni">Carte d&apos;identité nationale</option>
                   <option value="passeport">Passeport</option>
                   <option value="carte_sejour">Carte de séjour</option>
                 </select>
@@ -1207,7 +1207,7 @@ export default function SuiviAcquereur() {
               </h4>
               <p className="text-xs text-paper/60 font-mono">
                 Dessinez votre signature manuscrite ci-dessous puis validez. Votre signature est
-                transmise de façon sécurisée et l'administration contresignera ensuite.
+                transmise de façon sécurisée et l&apos;administration contresignera ensuite.
               </p>
               {signingError && (
                 <div className="bg-laterite/15 border border-laterite/40 rounded p-3 flex items-center gap-2">

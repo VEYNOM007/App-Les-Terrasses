@@ -6,6 +6,11 @@ import { createReservation, fetchUnit, ReservationResponse } from '../lib/api';
 import { buildUnitDetailView, UnitDetailView } from '../lib/catalog/unit-detail';
 import { useAuth } from './AuthProvider';
 
+function getRemainingSeconds(expiresAt: string | null | undefined): number {
+  if (!expiresAt) return 0;
+  return Math.max(0, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000));
+}
+
 interface ReservationModalProps {
   isOpen: boolean;
   unitId: string | null;
@@ -13,9 +18,14 @@ interface ReservationModalProps {
 }
 
 export default function ReservationModal({ isOpen, unitId, onClose }: ReservationModalProps) {
+  if (!isOpen) return null;
+  return <OpenReservationModal key={unitId ?? undefined} unitId={unitId} onClose={onClose} />;
+}
+
+function OpenReservationModal({ unitId, onClose }: Omit<ReservationModalProps, 'isOpen'>) {
   const { user } = useAuth();
   const [unit, setUnit] = useState<UnitDetailView | null>(null);
-  const [unitLoading, setUnitLoading] = useState(false);
+  const [unitLoading, setUnitLoading] = useState(unitId !== null);
   const [unitError, setUnitError] = useState<string | null>(null);
   const [step, setStep] = useState<'FORM' | 'LOADING' | 'CONFIRMED' | 'ERROR'>('FORM');
   const [reservation, setReservation] = useState<ReservationResponse | null>(null);
@@ -23,10 +33,8 @@ export default function ReservationModal({ isOpen, unitId, onClose }: Reservatio
 
   // Chargement de l'unité réelle sélectionnée (source de vérité : API).
   useEffect(() => {
-    if (!isOpen || !unitId) return;
+    if (!unitId) return;
     let cancelled = false;
-    setUnitLoading(true);
-    setUnitError(null);
     fetchUnit(unitId)
       .then((data) => {
         if (!cancelled) setUnit(buildUnitDetailView(data));
@@ -42,34 +50,19 @@ export default function ReservationModal({ isOpen, unitId, onClose }: Reservatio
     return () => {
       cancelled = true;
     };
-  }, [isOpen, unitId]);
-
-  // Reset à la fermeture / changement d'unité
-  useEffect(() => {
-    if (!isOpen) {
-      setStep('FORM');
-      setReservation(null);
-      setErrorMessage('');
-    }
-  }, [isOpen]);
+  }, [unitId]);
 
   // Timer réel basé sur le lockExpiresAt renvoyé par l'API
   const [timerSeconds, setTimerSeconds] = useState(0);
   useEffect(() => {
-    if (!isOpen || step !== 'CONFIRMED' || !reservation?.lockExpiresAt) return;
+    if (step !== 'CONFIRMED' || !reservation?.lockExpiresAt) return;
 
     const updateTimer = () => {
-      const remaining = Math.max(0, Math.floor(
-        (new Date(reservation.lockExpiresAt).getTime() - Date.now()) / 1000
-      ));
-      setTimerSeconds(remaining);
+      setTimerSeconds(getRemainingSeconds(reservation.lockExpiresAt));
     };
-    updateTimer();
     const interval = setInterval(updateTimer, 1000);
     return () => clearInterval(interval);
-  }, [isOpen, step, reservation]);
-
-  if (!isOpen) return null;
+  }, [step, reservation]);
 
   const formatTimer = (totalSec: number) => {
     const hours = Math.floor(totalSec / 3600);
@@ -87,6 +80,7 @@ export default function ReservationModal({ isOpen, unitId, onClose }: Reservatio
     try {
       const result = await createReservation(unitId);
       setReservation(result);
+      setTimerSeconds(getRemainingSeconds(result.lockExpiresAt));
       setStep('CONFIRMED');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Une erreur est survenue lors de la réservation.';
@@ -133,7 +127,7 @@ export default function ReservationModal({ isOpen, unitId, onClose }: Reservatio
               Connexion requise
             </h2>
             <p className="text-sm text-paper/80 font-mono">
-              Le verrouillage d'une unité nécessite un compte acheteur vérifié.
+              Le verrouillage d&apos;une unité nécessite un compte acheteur vérifié.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
               <a
@@ -161,12 +155,12 @@ export default function ReservationModal({ isOpen, unitId, onClose }: Reservatio
               Réserver votre logement sur plan
             </h2>
             <p className="text-xs text-paper/70 font-mono mb-6">
-              La confirmation crée le verrou 48h via l'API (POST /v1/reservations).
+              La confirmation crée le verrou 48h via l&apos;API (POST /v1/reservations).
             </p>
 
             {unitLoading && (
               <div className="flex items-center justify-center gap-2 py-6 text-paper/60 font-mono text-xs">
-                <Loader2 className="w-4 h-4 animate-spin" /> Chargement de l'unité…
+                <Loader2 className="w-4 h-4 animate-spin" /> Chargement de l&apos;unité…
               </div>
             )}
 
@@ -218,7 +212,7 @@ export default function ReservationModal({ isOpen, unitId, onClose }: Reservatio
               Verrouillage en cours…
             </h3>
             <p className="text-xs text-paper/60 font-mono">
-              Acquisition du verrou Redis sur l'unité sélectionnée.<br />
+              Acquisition du verrou Redis sur l&apos;unité sélectionnée.<br />
               Transaction atomique en cours de traitement.
             </p>
           </div>
@@ -284,7 +278,7 @@ export default function ReservationModal({ isOpen, unitId, onClose }: Reservatio
             </div>
 
             <p className="text-xs text-paper/60">
-              Vous allez être contacté sous 24h pour la finalisation de votre contrat d'acompte.
+              Vous allez être contacté sous 24h pour la finalisation de votre contrat d&apos;acompte.
             </p>
 
             <button

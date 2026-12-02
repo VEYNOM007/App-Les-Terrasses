@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { ValidationExceptionFilter } from './common/filters/validation-exception.filter';
 import { NestFactory } from '@nestjs/core';
@@ -13,13 +14,13 @@ async function bootstrap() {
     rawBody: true, // rawBody requis pour le webhook Stripe
   });
 
-  // L'API est exposée derrière l'Nginx hôte (reverse proxy) : on fait
-  // confiance au premier saut pour que req.ip reflète le client réel
-  // (rate-limit par-IP du Throttler — sinon tous les clients apparaissent
-  // comme 127.0.0.1) et que req.protocol/req.secure soient corrects.
-  // Nginx append $remote_addr en fin de X-Forwarded-For : l'IP lue est la
-  // vraie IP client, non falsifiable.
-  app.set('trust proxy', 1);
+  app.enableShutdownHooks();
+
+  const trustedProxies = (process.env.TRUSTED_PROXY_IPS ?? '').split(',').map((ip) => ip.trim()).filter(Boolean);
+  if (trustedProxies.some((ip) => !isIP(ip))) {
+    throw new Error('TRUSTED_PROXY_IPS doit contenir uniquement des adresses IP.');
+  }
+  app.set('trust proxy', trustedProxies.length > 0 ? trustedProxies : false);
 
   app.setGlobalPrefix('v1');
 
@@ -53,7 +54,9 @@ async function bootstrap() {
   app.useGlobalFilters(new ValidationExceptionFilter());
 
   const port = process.env.PORT ?? 3001;
-  await app.listen(port);
+  const host = process.env.BIND_HOST;
+  if (host) await app.listen(port, host);
+  else await app.listen(port);
   Logger.log(`API démarrée sur :${port}`, 'Bootstrap');
 }
 bootstrap();

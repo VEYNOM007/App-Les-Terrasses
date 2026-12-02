@@ -22,32 +22,37 @@ function formatDate(iso: string): string {
  * données n'expose pas ces champs.
  */
 export default function FinancialSimulator({ unitId }: FinancialSimulatorProps) {
+  return <UnitFinancialSimulator key={unitId} unitId={unitId} />;
+}
+
+function UnitFinancialSimulator({ unitId }: FinancialSimulatorProps) {
   const [preview, setPreview] = useState<PaymentPreview | null>(null);
   const [downPaymentPercent, setDownPaymentPercent] = useState<number | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const load = useCallback(
-    async (percent?: number) => {
-      setLoading(true);
-      setError(null);
-      try {
-        const result = await fetchPaymentPreview(unitId, percent);
+  const load = useCallback((percent?: number) =>
+    fetchPaymentPreview(unitId, percent)
+      .then((result) => {
         setPreview(result);
         setDownPaymentPercent((current) => current ?? result.downPaymentPercent);
-      } catch (e) {
+      })
+      .catch((e) => {
         setError(e instanceof Error ? e.message : 'Impossible de calculer l\'échéancier.');
-      } finally {
-        setLoading(false);
-      }
-    },
+      })
+      .finally(() => setLoading(false)),
     [unitId],
   );
 
+  const reload = (percent?: number) => {
+    setLoading(true);
+    setError(null);
+    return load(percent);
+  };
+
   // Chargement initial : l'API applique l'acompte par défaut du projet.
   useEffect(() => {
-    setDownPaymentPercent(null);
     void load();
     return () => {
       if (debounceRef.current !== null) clearTimeout(debounceRef.current);
@@ -57,7 +62,7 @@ export default function FinancialSimulator({ unitId }: FinancialSimulatorProps) 
   const handlePercentChange = (value: number) => {
     setDownPaymentPercent(value);
     if (debounceRef.current !== null) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => void load(value), DEBOUNCE_MS);
+    debounceRef.current = setTimeout(() => void reload(value), DEBOUNCE_MS);
   };
 
   const totalAmount = preview ? toNumber(preview.totalAmount) : 0;
@@ -81,7 +86,7 @@ export default function FinancialSimulator({ unitId }: FinancialSimulatorProps) 
         <div className="bg-laterite/10 border border-laterite/30 p-4 rounded-lg flex items-center justify-between gap-3 font-mono text-xs">
           <span className="text-paper/80">{error}</span>
           <button
-            onClick={() => void load(downPaymentPercent ?? undefined)}
+            onClick={() => void reload(downPaymentPercent ?? undefined)}
             className="bg-paper/10 hover:bg-paper/20 text-paper px-3 py-1.5 rounded flex items-center gap-1.5 shrink-0 transition-all"
           >
             <RefreshCw className="w-3.5 h-3.5" /> Réessayer
@@ -91,7 +96,7 @@ export default function FinancialSimulator({ unitId }: FinancialSimulatorProps) 
 
       {loading && !preview && (
         <div className="flex items-center justify-center gap-2 py-8 text-paper/60 font-mono text-xs">
-          <Loader2 className="w-4 h-4 animate-spin" /> Calcul de l'échéancier…
+          <Loader2 className="w-4 h-4 animate-spin" /> Calcul de l&apos;échéancier…
         </div>
       )}
 
@@ -152,7 +157,7 @@ export default function FinancialSimulator({ unitId }: FinancialSimulatorProps) 
           </div>
 
           <p className="text-[11px] text-paper/60 italic pt-1">
-            * Aucun intérêt bancaire. Paiement direct échelonné selon l'avancement réel certifié du chantier.
+            * Aucun intérêt bancaire. Paiement direct échelonné selon l&apos;avancement réel certifié du chantier.
           </p>
         </div>
       )}

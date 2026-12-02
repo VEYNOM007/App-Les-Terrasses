@@ -1,3 +1,5 @@
+import type { CatalogUnit } from './api';
+
 /**
  * Mode « étude de marché ».
  *
@@ -18,7 +20,33 @@ export const MARKET_STUDY_MODE =
 export const MARKET_STUDY_LABEL = "Projet à l'étude";
 
 export const MARKET_STUDY_DISCLAIMER =
-  "Projet à l'étude · prix et plans indicatifs";
+  'Projet à l’étude · aucune vente en cours';
+
+export const ARCHITECTURAL_RENDER_NOTICE = 'Vue d’artiste — Projet à l’étude';
+
+export function isStockImage(url: string): boolean {
+  return /^https?:\/\/images\.unsplash\.com\//i.test(url);
+}
+
+// Les photos de banque d’images déjà au catalogue restent des illustrations.
+export function renderNotice(url: string): string {
+  return isStockImage(url) ? 'Image d’illustration — Projet à l’étude' : ARCHITECTURAL_RENDER_NOTICE;
+}
+
+export function publicCatalogUnit(unit: CatalogUnit): CatalogUnit {
+  if (!MARKET_STUDY_MODE) return unit;
+
+  // Le T5 n’a plus de visuel pertinent parmi ses photos de stock.
+  const media = unit.media
+    .filter((item) => unit.type !== 'T5' || !isStockImage(item.url))
+    .map((item) => isStockImage(item.url) ? { ...item, altText: 'Photo d’illustration' } : item);
+
+  return {
+    ...unit,
+    planImage: unit.planImage && isStockImage(unit.planImage) ? null : unit.planImage,
+    media,
+  };
+}
 
 export const MARKET_STUDY_NOTICE =
   "Aucune vente n'est en cours. Aucun paiement n'est accepté.";

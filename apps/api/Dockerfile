@@ -26,7 +26,8 @@ RUN pnpm install --frozen-lockfile
 
 # --- Build : génération du client Prisma + compilation NestJS ---
 FROM deps AS build
-COPY . .
+COPY apps/api/ apps/api/
+COPY packages/database/ packages/database/
 RUN pnpm --filter @residence-catalog/database exec prisma generate
 RUN pnpm --filter @residence-catalog/api build
 RUN pnpm --filter @residence-catalog/api exec tsc --noEmit
@@ -48,7 +49,9 @@ CMD ["pnpm", "--filter", "@residence-catalog/database", "exec", "prisma", "migra
 
 # --- Runtime : dossier de prod autonome, user non-root ---
 FROM node:22-alpine AS runner
-RUN corepack enable && apk add --no-cache openssl libc6-compat
+RUN apk add --no-cache --upgrade openssl libc6-compat libcrypto3 libssl3 zlib \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+            /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 ENV NODE_ENV=production
 ENV PORT=3001
 

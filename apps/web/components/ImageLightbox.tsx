@@ -6,32 +6,36 @@ import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 interface GalleryItem {
   src: string;
   alt: string;
+  caption?: string;
 }
 
 interface ImageLightboxProps {
   src: string;
   alt: string;
+  caption?: string;
   isOpen: boolean;
   onClose: () => void;
   gallery?: GalleryItem[];
   initialIndex?: number;
 }
 
-export default function ImageLightbox({
+export default function ImageLightbox({ isOpen, ...props }: ImageLightboxProps) {
+  if (!isOpen) return null;
+  return <OpenImageLightbox key={props.initialIndex ?? 0} {...props} />;
+}
+
+function OpenImageLightbox({
   src,
   alt,
-  isOpen,
+  caption,
   onClose,
   gallery,
   initialIndex = 0,
-}: ImageLightboxProps) {
-  const items = gallery ?? [{ src, alt }];
+}: Omit<ImageLightboxProps, 'isOpen'>) {
+  const items = gallery ?? [{ src, alt, caption }];
   const hasNav = items.length > 1;
   const [idx, setIdx] = useState(initialIndex);
-
-  useEffect(() => {
-    if (isOpen) setIdx(initialIndex);
-  }, [isOpen, initialIndex]);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   const goPrev = useCallback(() => {
     setIdx((i) => (i === 0 ? items.length - 1 : i - 1));
@@ -53,16 +57,13 @@ export default function ImageLightbox({
   );
 
   useEffect(() => {
-    if (!isOpen) return;
     document.addEventListener('keydown', handleKeyDown);
     document.body.style.overflow = 'hidden';
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = '';
     };
-  }, [isOpen, handleKeyDown]);
-
-  if (!isOpen) return null;
+  }, [handleKeyDown]);
 
   const current = items[idx] ?? items[0];
 
@@ -89,12 +90,22 @@ export default function ImageLightbox({
         </button>
       )}
 
-      <img
-        src={current.src}
-        alt={current.alt}
-        className="max-w-[90vw] max-h-[90vh] object-contain rounded-lg shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      />
+      {failedSrc === current.src ? (
+        <p className="text-sm text-paper">Visuel indisponible</p>
+      ) : (
+        <figure className="max-w-[90vw] text-center" onClick={(event) => event.stopPropagation()}>
+          <img
+            key={current.src}
+            src={current.src}
+            alt={current.alt}
+            className={`max-w-[90vw] object-contain rounded-lg shadow-2xl ${current.caption ? 'max-h-[78vh]' : 'max-h-[90vh]'}`}
+            onError={() => setFailedSrc(current.src)}
+          />
+          {current.caption && (
+            <figcaption className="mt-2 text-sm font-medium text-paper">{current.caption}</figcaption>
+          )}
+        </figure>
+      )}
 
       {hasNav && (
         <button

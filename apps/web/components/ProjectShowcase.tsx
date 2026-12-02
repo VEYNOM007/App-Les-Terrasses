@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, Expand, MapPin, ShieldCheck, Trees } from 'lucide-react';
 import ImageLightbox from './ImageLightbox';
-import { MARKET_STUDY_MODE, SURVEY_PATH } from '../lib/market-mode';
+import { ARCHITECTURAL_RENDER_NOTICE, MARKET_STUDY_MODE, SURVEY_PATH } from '../lib/market-mode';
 
 const FACTS = [
   {
@@ -13,13 +13,13 @@ const FACTS = [
   },
   {
     icon: ShieldCheck,
-    title: 'Résidence fermée',
-    detail: 'Un accès unique, des stationnements et des commerces de proximité.',
+    title: 'Une résidence fermée à l’étude',
+    detail: 'Les accès, stationnements et commerces font partie des pistes étudiées.',
   },
   {
     icon: Trees,
-    title: 'Des espaces plantés',
-    detail: 'Un parc central, des terrasses et des circulations piétonnes.',
+    title: 'Des espaces plantés envisagés',
+    detail: 'Un parc central, des terrasses et des circulations piétonnes sont à l’étude.',
   },
 ] as const;
 
@@ -36,10 +36,9 @@ export default function ProjectShowcase() {
               Une résidence pensée pour Lomé et pour la diaspora
             </h2>
             <p className="mt-5 text-base leading-relaxed text-muted">
-              Les Terrasses prévoit des studios, des T2, des T3, des T4 et des
-              T5 dans une résidence fermée, avec des espaces communs plantés. Le projet
-              est encore à l&apos;étude : les plans, les typologies et les prix
-              seront affinés avec les réponses au questionnaire.
+              Les Terrasses étudie plusieurs typologies, du studio au T5.
+              Vos réponses au questionnaire aideront à préciser les plans et
+              les aménagements du projet.
             </p>
 
             <ul className="mt-8 space-y-5">
@@ -85,8 +84,8 @@ export default function ProjectShowcase() {
                 Agrandir
               </span>
             </button>
-            <p className="mt-3 text-center text-xs text-muted">
-              Aperçu du projet · plan indicatif
+            <p className="mt-3 text-center text-xs font-medium text-ink">
+              {ARCHITECTURAL_RENDER_NOTICE}
             </p>
           </div>
         </div>
@@ -95,6 +94,7 @@ export default function ProjectShowcase() {
       <ImageLightbox
         src="/masterplan-les-terrasses.jpg"
         alt="Plan de masse du projet Les Terrasses"
+        caption={ARCHITECTURAL_RENDER_NOTICE}
         isOpen={lightboxOpen}
         onClose={() => setLightboxOpen(false)}
       />

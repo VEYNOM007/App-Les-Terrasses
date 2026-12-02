@@ -1,6 +1,6 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
-import { Job } from 'bullmq';
+import { DelayedError, Job } from 'bullmq';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { NotificationService } from '../notification/notification.service';
 import { KycStatus, UnitStatus, ReservationStatus } from '@prisma/client';
@@ -23,7 +23,7 @@ export class ReservationExpirationProcessor extends WorkerHost {
     super();
   }
 
-  async process(job: Job<ExpireReservationJobData>): Promise<void> {
+  async process(job: Job<ExpireReservationJobData>, token?: string): Promise<void> {
     const { reservationId } = job.data;
 
     const reservation = await this.prisma.reservation.findUnique({
@@ -56,11 +56,11 @@ export class ReservationExpirationProcessor extends WorkerHost {
     // indéfiniment. Si l'acheteur ne soumet jamais de pièce, kycStatus reste
     // NON_SOUMIS (≠ EN_ATTENTE) et le décompte initial de 48h s'applique.
     if (reservation.user?.kycStatus === KycStatus.EN_ATTENTE) {
-      await job.moveToDelayed(Date.now() + KYC_HOLD_CHECK_MS);
+      await job.moveToDelayed(Date.now() + KYC_HOLD_CHECK_MS, token);
       this.logger.log(
         `Réservation ${reservationId} : KYC en attente de validation admin, expiration reportée de ${KYC_HOLD_CHECK_MS / 60_000} min.`,
       );
-      return;
+      throw new DelayedError();
     }
 
     await this.prisma.$transaction([

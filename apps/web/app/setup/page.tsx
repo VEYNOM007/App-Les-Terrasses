@@ -14,6 +14,7 @@ function SetupForm() {
   const [phone, setPhone] = useState('');
   const [country, setCountry] = useState('TG');
   const [password, setPassword] = useState('');
+  const [bootstrapToken, setBootstrapToken] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -30,7 +31,7 @@ function SetupForm() {
     setIsSubmitting(true);
 
     try {
-      await setup({ email, phone, password, fullName, country });
+      await setup({ email, phone, password, fullName, country, bootstrapToken });
       router.push('/admin');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Impossible de créer l\'administrateur.');
@@ -141,6 +142,20 @@ function SetupForm() {
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="••••••••"
+            className="w-full bg-paper/5 border border-paper/20 rounded p-2.5 text-sm text-paper font-sans focus:border-laterite-light outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="bootstrap-token" className="block font-mono text-xs text-paper/60 uppercase mb-1">Jeton d&apos;initialisation *</label>
+          <input
+            id="bootstrap-token"
+            type="password"
+            required
+            autoComplete="off"
+            pattern="[0-9a-f]{64}"
+            value={bootstrapToken}
+            onChange={(e) => setBootstrapToken(e.target.value)}
             className="w-full bg-paper/5 border border-paper/20 rounded p-2.5 text-sm text-paper font-sans focus:border-laterite-light outline-none"
           />
         </div>

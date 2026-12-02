@@ -22,7 +22,7 @@ import { DEFAULT_COMPLEX_DATA, ComplexInfo } from '../../lib/catalogData';
 import { fetchCatalogProjects, fetchUnit, CatalogProject } from '../../lib/api';
 import { buildUnitDetailView, UnitDetailView } from '../../lib/catalog/unit-detail';
 import { buildBlockViewsMap } from '../../lib/catalog/overview-view';
-import { MARKET_STUDY_MODE, SURVEY_PATH } from '../../lib/market-mode';
+import { MARKET_STUDY_MODE, publicCatalogUnit, SURVEY_PATH } from '../../lib/market-mode';
 
 export default function CataloguePage() {
   // Fallback neutre : aucune vue, aucun prix, aucune unité inventée.
@@ -57,9 +57,9 @@ export default function CataloguePage() {
           // Le titre foncier n'est affiché qu'une fois validé par le notaire.
           titleDeed: MARKET_STUDY_MODE ? '' : (marketing?.titleDeed ?? ''),
           totalLandArea: marketing?.totalLandArea ?? previous.totalLandArea,
-          deliveryDate: marketing?.deliveryDate || previous.deliveryDate,
-          notaryName: marketing?.notaryName || previous.notaryName,
-          escrowBank: marketing?.escrowBank || previous.escrowBank,
+          deliveryDate: MARKET_STUDY_MODE ? '' : (marketing?.deliveryDate || previous.deliveryDate),
+          notaryName: MARKET_STUDY_MODE ? '' : (marketing?.notaryName || previous.notaryName),
+          escrowBank: MARKET_STUDY_MODE ? '' : (marketing?.escrowBank || previous.escrowBank),
           views: publishedProject.views ?? [],
         }));
       })
@@ -74,7 +74,7 @@ export default function CataloguePage() {
     setUnitError(null);
     setUnitLoading(true);
     fetchUnit(unitId)
-      .then((unit) => setSelectedUnit(buildUnitDetailView(unit)))
+      .then((unit) => setSelectedUnit(buildUnitDetailView(publicCatalogUnit(unit))))
       .catch((cause) => {
         console.warn('[catalogue] unité indisponible :', cause);
         setUnitError("La fiche de ce logement est momentanément indisponible.");
@@ -119,12 +119,13 @@ export default function CataloguePage() {
               <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted">
                 Explorez les vues du complexe et ouvrez chaque logement pour
                 consulter les plans et les visuels disponibles.
-                {MARKET_STUDY_MODE && ' Les prix et les plans sont indicatifs : le projet est à l’étude.'}
+                {MARKET_STUDY_MODE && ' Les plans et aménagements sont à l’étude.'}
               </p>
             </div>
 
-            <a href="#grille-biens" className="btn-primary shrink-0">
-              Voir la grille des biens <ArrowRight className="h-4 w-4" />
+            <a href={MARKET_STUDY_MODE ? SURVEY_PATH : '#grille-biens'} className="btn-primary shrink-0">
+              {MARKET_STUDY_MODE ? 'Donnez votre avis' : 'Voir la grille des biens'}{' '}
+              <ArrowRight className="h-4 w-4" />
             </a>
           </div>
         </div>
@@ -180,11 +181,11 @@ export default function CataloguePage() {
               <div className="card p-5">
                 <Sparkles className="h-5 w-5 text-laterite" />
                 <h2 className="mt-3 font-serif text-lg font-semibold text-ink">
-                  Prix et plans indicatifs
+                  Plans et aménagements à l’étude
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-muted">
-                  Ils seront confirmés avant toute commercialisation, à partir
-                  des réponses au questionnaire.
+                  Les réponses au questionnaire aideront à préciser les
+                  typologies et les aménagements envisagés.
                 </p>
               </div>
               <div className="card p-5">
@@ -203,8 +204,7 @@ export default function CataloguePage() {
                   Votre avis compte
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-muted">
-                  Deux minutes pour orienter les typologies, les prix et les
-                  plans.
+                  Deux minutes pour partager vos besoins et vos attentes.
                 </p>
                 <a href={SURVEY_PATH} className="btn-primary mt-4 w-full !py-2.5 !text-xs">
                   Donnez votre avis
@@ -243,6 +243,7 @@ export default function CataloguePage() {
       <Footer />
 
       <Apartment3DModal
+        key={selectedUnit?.id}
         unit={selectedUnit}
         isOpen={is3DModalOpen}
         onClose={() => setIs3DModalOpen(false)}

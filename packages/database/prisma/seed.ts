@@ -24,6 +24,11 @@ if (process.env.NODE_ENV === 'production') {
   );
 }
 
+const demoAdminHash = process.env.DEMO_ADMIN_PASSWORD_HASH;
+if (demoAdminHash && !/^\$2[ab]\$(?:1[0-9]|2[0-9]|3[01])\$[./A-Za-z0-9]{53}$/.test(demoAdminHash)) {
+  throw new Error('DEMO_ADMIN_PASSWORD_HASH doit être une empreinte bcrypt valide.');
+}
+
 const prisma = new PrismaClient();
 
 // Prix catalogue de départ (point de départ éditable via l'admin — décision Temps 2).
@@ -95,17 +100,19 @@ async function main() {
   await prisma.project.deleteMany({});
 
   // 1. Utilisateurs démo
-  await prisma.user.upsert({
-    where: { email: 'admin@immo-les-terrasse.com' },
-    update: {},
-    create: {
-      email: 'admin@immo-les-terrasse.com',
-      phone: '+22890000001',
-      fullName: 'Administrateur Promotion',
-      passwordHash: '$2b$10$e8K7b...demo',
-      role: UserRole.ADMIN,
-    },
-  });
+  if (demoAdminHash) {
+    await prisma.user.upsert({
+      where: { email: 'admin-recette@example.invalid' },
+      update: {},
+      create: {
+        email: 'admin-recette@example.invalid',
+        phone: '+12025550160',
+        fullName: 'Administration de démonstration',
+        passwordHash: demoAdminHash,
+        role: UserRole.ADMIN,
+      },
+    });
+  }
 
   const buyerUser = await prisma.user.upsert({
     where: { email: 'akossiwa@example.com' },

@@ -3,9 +3,9 @@ import * as bcrypt from 'bcrypt';
 
 /**
  * Helper pour tests d'integration : pointe sur DATABASE_URL_TEST et
- * fournit des fixtures + un cleanup TRUNCATE pour isoler chaque test.
+ * fournit des fixtures + un nettoyage pour isoler chaque test.
  *
- * IMPORTANT : ne jamais utiliser en prod. Le cleanup TRUNCATE détruit
+ * IMPORTANT : ne jamais utiliser en prod. Le nettoyage supprime
  * toutes les données des tables listées.
  *
  * Pour ajouter une nouvelle fixture, créer une méthode ici plutôt que
@@ -31,42 +31,48 @@ export function getTestPrisma(): PrismaClient {
 }
 
 /**
- * Liste exhaustive des tables metier à purger. Source unique partagée par
- * `cleanupTestDatabase()` (isolation entre tests) et `jest.global-setup.ts`
- * (base vierge à chaque invocation de Jest).
- *
- * TRUNCATE avec CASCADE pour bypasser les FK. RESTART IDENTITY reset les
- * sequences auto-increment. Préserve la structure et les enums.
+ * Purge atomique des fixtures, des feuilles vers les racines des clés étrangères.
+ * Les identifiants sont des UUID. DELETE évite les verrous ACCESS EXCLUSIVE
+ * et la recréation de relations à chaque hook, tout en conservant le périmètre historique.
  */
-export const TRUNCATE_METIER_SQL = `
-    TRUNCATE TABLE
-      "refresh_tokens",
-      "password_reset_tokens",
-      "payment_installments",
-      "payment_schedules",
-      "reservations",
-      "construction_updates",
-      "documents",
-      "notifications",
-      "notification_preferences",
-      "quotes",
-      "artisan_assignments",
-      "artisans",
-      "parking_spots",
-      "units",
-      "blocks",
-      "projects",
-      "users"
-    RESTART IDENTITY CASCADE;
-  `;
+export const RESET_TEST_DB_SQL = `
+  DO $reset_test_db$
+  BEGIN
+    DELETE FROM "refresh_tokens";
+    DELETE FROM "password_reset_tokens";
+    DELETE FROM "payment_installments";
+    DELETE FROM "payment_schedules";
+    DELETE FROM "contract_signatures";
+    DELETE FROM "documents";
+    DELETE FROM "notifications";
+    DELETE FROM "notification_preferences";
+    DELETE FROM "construction_updates";
+    DELETE FROM "quotes";
+    DELETE FROM "parking_spots";
+    DELETE FROM "artisan_assignments";
+    DELETE FROM "artisans";
+    DELETE FROM "reservations";
+    DELETE FROM "unit_media";
+    DELETE FROM "units";
+    DELETE FROM "blocks";
+    DELETE FROM "projects";
+    DELETE FROM "users";
+  END;
+  $reset_test_db$;
+`;
 
-/**
- * TRUNCATE toutes les tables metier. Préserve la structure et les enums.
- * Appelé typiquement dans afterEach de chaque suite d'integration.
- */
+/** Purge les données métier de la base de test en préservant son schéma. */
 export async function cleanupTestDatabase(): Promise<void> {
   const prisma = getTestPrisma();
-  await prisma.$executeRawUnsafe(TRUNCATE_METIER_SQL);
+  const start = performance.now();
+  try {
+    await prisma.$executeRawUnsafe(RESET_TEST_DB_SQL);
+  } finally {
+    const elapsedMs = Math.round(performance.now() - start);
+    if (process.env.JEST_DB_TRACE === '1' && elapsedMs >= 500) {
+      process.stderr.write('[Jest DB] RESET ' + elapsedMs + ' ms\n');
+    }
+  }
 }
 
 /**

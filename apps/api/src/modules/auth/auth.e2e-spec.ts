@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import request from 'supertest';
+import { randomBytes } from 'node:crypto';
 import { AuthModule } from './auth.module';
 import { EmailService } from '../../common/email/email.service';
 import { PrismaModule } from '../../common/prisma/prisma.module';
@@ -61,6 +62,40 @@ describe('AuthModule — e2e HTTP cookies httpOnly (supertest)', () => {
 
   beforeEach(async () => {
     await cleanupTestDatabase();
+  });
+
+  it('refuse le bootstrap quand le jeton opérateur est absent', async () => {
+    const previous = process.env.ADMIN_BOOTSTRAP_TOKEN;
+    delete process.env.ADMIN_BOOTSTRAP_TOKEN;
+    try {
+      await request(app.getHttpServer()).post('/v1/auth/setup').send({
+        email: 'setup-disabled@example.invalid', phone: '+12025550131',
+        password: randomBytes(18).toString('hex'), fullName: 'Recette Admin', bootstrapToken: randomBytes(32).toString('hex'),
+      }).expect(403);
+      expect(await testPrisma.user.count({ where: { role: 'ADMIN' } })).toBe(0);
+    } finally {
+      if (previous !== undefined) process.env.ADMIN_BOOTSTRAP_TOKEN = previous;
+    }
+  });
+
+  it('refuse un jeton incorrect et crée un seul administrateur lors de deux requêtes autorisées simultanées', async () => {
+    const previous = process.env.ADMIN_BOOTSTRAP_TOKEN;
+    const bootstrapToken = randomBytes(32).toString('hex');
+    process.env.ADMIN_BOOTSTRAP_TOKEN = bootstrapToken;
+    const setup = (id: number, token: string) => request(app.getHttpServer()).post('/v1/auth/setup').send({
+      email: 'setup-' + id + '@example.invalid', phone: '+1202555013' + id,
+      password: randomBytes(18).toString('hex'), fullName: 'Recette Admin', bootstrapToken: token,
+    });
+    try {
+      await setup(0, randomBytes(32).toString('hex')).expect(403);
+      const results = await Promise.all([setup(1, bootstrapToken), setup(2, bootstrapToken)]);
+      expect(results.map((result) => result.status).sort()).toEqual([201, 403]);
+      await setup(3, bootstrapToken).expect(403);
+      expect(await testPrisma.user.count({ where: { role: 'ADMIN' } })).toBe(1);
+    } finally {
+      if (previous === undefined) delete process.env.ADMIN_BOOTSTRAP_TOKEN;
+      else process.env.ADMIN_BOOTSTRAP_TOKEN = previous;
+    }
   });
 
   it('POST /auth/register -> 201, cookies httpOnly posés + user retourné', async () => {

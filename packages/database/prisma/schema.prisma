@@ -749,6 +749,7 @@ model ParkingSpot {
 // l'export admin joint les deux uniquement à la demande.
 
 model SurveyResponse {
+  submissionKey String? @unique @db.Uuid
   id             String   @id @default(cuid())
   source         String? // ?src= (QR code / flyer), assaini côté API
   residence      String
@@ -759,6 +760,9 @@ model SurveyResponse {
   budget         String
   budgetCurrency String
   size           String
+  acquisitionHorizon String?
+  livingArea         String?
+  financingMode      String?
   decisionMakers String[]
   blockers       String[]
   reassurances      String[]
@@ -775,6 +779,19 @@ model SurveyResponse {
   @@index([source])
   @@index([createdAt])
   @@map("survey_responses")
+}
+
+model SurveyFunnelVisit {
+  id          String    @id @db.Uuid
+  source      String?
+  visitedAt   DateTime  @default(now())
+  openedAt    DateTime?
+  startedAt   DateTime?
+  submittedAt DateTime?
+  contactedAt DateTime?
+
+  @@index([visitedAt])
+  @@map("survey_funnel_visits")
 }
 
 model SurveyContact {

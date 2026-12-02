@@ -91,14 +91,36 @@ describe('progression du questionnaire', () => {
   });
 });
 
+describe('préférences facultatives du projet', () => {
+  it('omet les préférences laissées vides', () => {
+    const payload = JSON.parse(JSON.stringify(buildSubmission(completeAnswers(), null)));
+    expect(payload).not.toHaveProperty('acquisitionHorizon');
+    expect(payload).not.toHaveProperty('livingArea');
+    expect(payload).not.toHaveProperty('financingMode');
+  });
+
+  it('transmet les choix renseignés et accepte un budget indéfini', () => {
+    const choices = {
+      acquisitionHorizon: '1_2Y', livingArea: '60_80', financingMode: 'MIXED',
+      budget: 'UNDEFINED', projectGoal: 'RESIDENCE_SECONDAIRE', blockers: ['AUCUN'],
+    };
+    const answers = completeAnswers(choices);
+    expect(buildSubmission(answers, null)).toMatchObject(choices);
+    const budget = SURVEY_STEPS.find((step) => step.kind === 'budget');
+    expect(budget && isStepComplete(budget, answers)).toBe(true);
+  });
+});
+
 describe('contact facultatif et consentement', () => {
   it('accepte l’absence de contact', () => {
     expect(contactError(initialAnswers())).toBeNull();
   });
 
-  it('refuse un contact sans consentement', () => {
+  it('autorise la participation et omet le contact sans consentement', () => {
     const answers = completeAnswers({ contactEmail: 'vous@exemple.com' });
-    expect(contactError(answers)).toMatch(/consentement/i);
+    expect(answers.consent).toBe(false);
+    expect(contactError(answers)).toBeNull();
+    expect(buildSubmission(answers, null).contact).toBeNull();
   });
 
   it('accepte un contact valide avec consentement', () => {

@@ -67,18 +67,25 @@ export default function AdminClientsPage() {
     return () => window.removeEventListener('resize', updateScrollHint);
   }, [users, updateScrollHint]);
 
-  const load = useCallback(async () => {
+  const load = useCallback(() =>
+    fetchAdminUsers()
+      .then((data) => {
+        setUsers(data);
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : 'Impossible de charger les comptes.');
+      })
+      .finally(() => {
+        setLoading(false);
+      }),
+    [],
+  );
+
+  const reload = () => {
     setLoading(true);
     setError('');
-    try {
-      const data = await fetchAdminUsers();
-      setUsers(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Impossible de charger les comptes.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    return load();
+  };
 
   useEffect(() => {
     if (user) void load();
@@ -148,7 +155,7 @@ export default function AdminClientsPage() {
             <div>
               <p className="text-sm text-paper font-mono">{error}</p>
               <button
-                onClick={() => void load()}
+                onClick={() => void reload()}
                 className="mt-3 bg-paper/10 hover:bg-paper/20 text-paper font-mono text-xs px-4 py-2 rounded transition-all"
               >
                 Réessayer

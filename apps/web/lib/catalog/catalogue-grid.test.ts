@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CatalogUnit, TypologyGroup, TypologyUnit, UnitMedia } from '../api';
 import { buildTypeFilters, mapTypologyToCard, thumbnailMedia } from './catalogue-grid';
+import { publicCatalogUnit, renderNotice } from '../market-mode';
 
 function media(type: UnitMedia['type'], sortOrder: number): UnitMedia {
   return { id: `m-${type}-${sortOrder}`, type, url: `/${type}.jpg`, altText: type, sortOrder };
@@ -101,6 +102,36 @@ describe('thumbnailMedia', () => {
   it('retourne null sur une liste vide', () => {
     expect(thumbnailMedia([])).toBeNull();
   });
+
+  it('essaie le prochain visuel du même logement quand le premier échoue', () => {
+    const broken = media('RENDU_3D', 0);
+    const fallback = { ...media('RENDU_3D', 1), url: '/illustration-t5.jpg' };
+    const plan = media('PLAN', 2);
+    expect(thumbnailMedia([broken, fallback, plan], [broken.url])).toBe(fallback);
+    expect(thumbnailMedia([broken, fallback, plan], [broken.url, fallback.url])).toBeNull();
+  });
+});
+
+describe('publicCatalogUnit', () => {
+  it('écarte les photos de stock du T5 et conserve les médias du logement', () => {
+    const stock = { ...media('RENDU_3D', 0), url: 'https://images.unsplash.com/photo-exemple' };
+    const plan = media('PLAN', 1);
+    const original = unit({ type: 'T5', media: [stock, plan] });
+    expect(publicCatalogUnit(original).media).toEqual([plan]);
+    expect(original.media).toEqual([stock, plan]);
+    expect(publicCatalogUnit(unit({ type: 'T2', media: [stock] })).media).toEqual([
+      { ...stock, altText: 'Photo d’illustration' },
+    ]);
+  });
+});
+
+describe('renderNotice', () => {
+  it('distingue un rendu architectural d’une photo d’illustration déjà au catalogue', () => {
+    expect(renderNotice('/masterplan-les-terrasses.jpg')).toBe('Vue d’artiste — Projet à l’étude');
+    expect(renderNotice('https://images.unsplash.com/photo-exemple')).toBe(
+      'Image d’illustration — Projet à l’étude',
+    );
+  });
 });
 
 describe('mapTypologyToCard', () => {
@@ -109,14 +140,12 @@ describe('mapTypologyToCard', () => {
       media: [media('PHOTO', 0), media('PLAN', 1), media('RENDU_3D', 2)],
     });
     const card = mapTypologyToCard(group('T2', [typologyUnit(u.id)]), u);
-    expect(card.thumbnailIsRendu3D).toBe(true);
-    expect(card.thumbnailUrl).toBe('/RENDU_3D.jpg');
+    expect(thumbnailMedia(card.media)).toMatchObject({ type: 'RENDU_3D', url: '/RENDU_3D.jpg' });
   });
 
   it('désactive le badge quand la miniature est une PHOTO', () => {
     const u = unit({ media: [media('PHOTO', 0), media('PLAN', 1)] });
     const card = mapTypologyToCard(group('T2', [typologyUnit(u.id)]), u);
-    expect(card.thumbnailIsRendu3D).toBe(false);
-    expect(card.thumbnailUrl).toBe('/PHOTO.jpg');
+    expect(thumbnailMedia(card.media)).toMatchObject({ type: 'PHOTO', url: '/PHOTO.jpg' });
   });
 });

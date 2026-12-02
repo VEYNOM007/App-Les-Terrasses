@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React, { useState } from 'react';
 import { User, LogOut, ShieldCheck, Menu, X, ArrowRight } from 'lucide-react';
 import { useAuth } from './AuthProvider';
@@ -9,7 +10,7 @@ import { MARKET_STUDY_MODE, SURVEY_PATH } from '../lib/market-mode';
 const PUBLIC_LINKS = [
   { href: '/#projet', label: 'Le projet' },
   { href: '/catalogue', label: 'Catalogue 3D' },
-  { href: '/#avis', label: 'Votre avis' },
+  { href: MARKET_STUDY_MODE ? SURVEY_PATH : '/#avis', label: MARKET_STUDY_MODE ? 'Donnez votre avis' : 'Votre avis' },
 ] as const;
 
 interface NavbarProps {
@@ -41,9 +42,9 @@ export default function Navbar({ variant = 'light' }: NavbarProps) {
       aria-label="Navigation principale"
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <a href="/" className="shrink-0 hover:opacity-90" aria-label="Accueil">
+        <Link prefetch={false} href="/" className="shrink-0 hover:opacity-90" aria-label="Accueil">
           <Brand compact variant={dark ? 'onDark' : 'onLight'} />
-        </a>
+        </Link>
 
         {/* Liens desktop */}
         <div className="hidden items-center gap-7 text-sm md:flex">
@@ -116,9 +117,9 @@ export default function Navbar({ variant = 'light' }: NavbarProps) {
               l'afficher ici ferait deborder l'en-tete a 320px. */}
           <a
             href={ctaHref}
-            className="btn-primary hidden !px-4 !py-2.5 !text-xs min-[360px]:inline-flex"
+            className="btn-primary hidden !px-2.5 !py-2.5 !text-xs min-[360px]:inline-flex"
           >
-            {MARKET_STUDY_MODE ? 'Avis' : 'Réserver'}
+            {MARKET_STUDY_MODE ? 'Donnez votre avis' : 'Réserver'}
           </a>
           <button
             onClick={() => setMobileOpen((open) => !open)}

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,6 +13,8 @@ import {
 import Brand from '../../components/Brand';
 import {
   BUDGET_OPTIONS,
+  OPTIONAL_QUESTIONS,
+  type OptionalQuestionKey,
   initialAnswers,
   SURVEY_STEPS,
   TOTAL_QUESTIONS,
@@ -24,10 +27,17 @@ import {
   isStepComplete,
   stepErrorMessage,
 } from '../../lib/survey/validation';
+import { getStudyVisit, trackStudyVisit } from '../../lib/survey/funnel';
 import { readSourceCookie } from '../../lib/survey/source';
 import { submitSurvey } from '../../lib/api';
 
 type Phase = 'intro' | 'form' | 'done';
+
+const OPTIONAL_FIELD_BY_STEP: Partial<Record<SurveyStep['key'], OptionalQuestionKey>> = {
+  projectGoal: 'acquisitionHorizon',
+  budget: 'financingMode',
+  size: 'livingArea',
+};
 
 /**
  * La note « champs facultatifs » ne s'affiche que sur les écrans qui
@@ -56,9 +66,12 @@ export default function AvisPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(false);
+  const visit = useRef<ReturnType<typeof getStudyVisit>>(undefined);
+  const submissionKey = useRef<string | undefined>(undefined);
 
   const steps = SURVEY_STEPS;
   const step = steps[stepIndex];
+  const optionalKey = OPTIONAL_FIELD_BY_STEP[step.key];
   const progress = phase === 'done' ? 100 : ((stepIndex + 1) / TOTAL_QUESTIONS) * 100;
   /** L'écran des atouts ne permet pas de revenir à la note « avant ». */
   const canGoBack = stepIndex > 0 && step?.kind !== 'atouts';
@@ -78,11 +91,12 @@ export default function AvisPage() {
   ) {
     const current = answers[key];
     const isAdding = !current.includes(value);
-    const next = isAdding
-      ? [...current, value]
-      : current.filter((item) => item !== value);
+    let next = isAdding ? [...current, value] : current.filter((item) => item !== value);
+    if (key === 'blockers' && isAdding) {
+      next = value === 'AUCUN' ? [value] : next.filter((item) => item !== 'AUCUN');
+    }
     update(key, next);
-    if (!isAdding && value.toUpperCase() === 'AUTRE') {
+    if (current.includes('AUTRE') && !next.includes('AUTRE')) {
       const otherKey = getOtherKeyForMulti(key);
       if (otherKey && answers.otherAnswers[otherKey]) {
         const updated = { ...answers.otherAnswers };
@@ -139,7 +153,12 @@ export default function AvisPage() {
     setSubmitting(true);
     setSubmitError(false);
     try {
-      await submitSurvey(buildSubmission(answers, readSourceCookie()));
+      submissionKey.current ??= visit.current?.submissionKey ?? globalThis.crypto?.randomUUID?.();
+      await submitSurvey({
+        ...buildSubmission(answers, readSourceCookie()),
+        submissionKey: submissionKey.current,
+        funnelVisitId: visit.current?.id,
+      });
       setPhase('done');
     } catch (cause) {
       console.warn('[avis] envoi impossible :', cause);
@@ -181,12 +200,12 @@ export default function AvisPage() {
     <main className="min-h-screen bg-cream text-body">
       <header className="border-b border-line bg-cream/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4 sm:px-6">
-          <a href="/" aria-label="Accueil">
+          <Link prefetch={false} href="/" aria-label="Accueil">
             <Brand compact />
-          </a>
-          <a href="/" className="text-xs font-medium text-muted hover:text-ink">
+          </Link>
+          <Link prefetch={false} href="/" className="text-xs font-medium text-muted hover:text-ink">
             Retour au site
-          </a>
+          </Link>
         </div>
       </header>
 
@@ -198,13 +217,11 @@ export default function AvisPage() {
               Les Terrasses : donnez votre avis
             </h1>
             <p className="mt-5 text-base leading-relaxed text-muted">
-              Projet à l&apos;étude, sans engagement ni paiement. ≈ 3 min,
-              anonyme.
+              Projet à l&apos;étude, sans engagement ni paiement.
             </p>
             <p className="mt-4 text-sm leading-relaxed text-muted">
-              Vos réponses nous aident à décider ce qui sera construit, à quel
-              prix et pour qui. Le contact est facultatif : sans lui, le
-              questionnaire reste totalement anonyme.
+              Vos réponses servent à comprendre la demande et à adapter le projet.
+              Vous pouvez participer sans laisser vos coordonnées.
             </p>
 
             <ul className="mt-7 space-y-3 text-sm text-ink/80">
@@ -215,12 +232,14 @@ export default function AvisPage() {
                 <Check className="h-4 w-4 text-lagoon" /> Aucune vente, aucun paiement
               </li>
               <li className="flex items-center gap-2.5">
-                <Check className="h-4 w-4 text-lagoon" /> Les inscrits seront prévenus en priorité
+                <Check className="h-4 w-4 text-lagoon" /> Contact facultatif pour être informé du lancement
               </li>
             </ul>
 
             <button
               onClick={() => {
+                visit.current ??= getStudyVisit();
+                if (visit.current) trackStudyVisit(visit.current, 'START', readSourceCookie());
                 setPhase('form');
                 setStepIndex(0);
                 setError(null);
@@ -231,8 +250,8 @@ export default function AvisPage() {
             </button>
 
             <p className="mt-4 text-xs text-muted">
-              En continuant, vous acceptez que vos réponses soient utilisées de
-              façon agrégée pour l&apos;étude.{' '}
+              Les réponses sont conservées pendant l&apos;étude. Vous pouvez exercer vos droits
+              en écrivant à immo.les.terrasses@gmail.com.{' '}
               <a href="/confidentialite" className="underline underline-offset-4 hover:text-ink">
                 En savoir plus
               </a>
@@ -581,6 +600,30 @@ export default function AvisPage() {
                   </div>
                 )}
 
+                {optionalKey && (
+                  <div className="space-y-2 border-t border-line pt-4">
+                    <label htmlFor={optionalKey} className="block text-sm font-medium text-ink">
+                      {OPTIONAL_QUESTIONS[optionalKey].title} <span className="text-muted">(facultatif)</span>
+                    </label>
+                    <select
+                      id={optionalKey}
+                      value={answers[optionalKey]}
+                      onChange={(event) => update(optionalKey, event.target.value)}
+                      className="w-full rounded-xl border border-line bg-white px-3 py-3 text-sm text-ink focus:border-laterite focus:outline-none"
+                    >
+                      <option value="">Choisir une réponse</option>
+                      {OPTIONAL_QUESTIONS[optionalKey].options.map(({ value, label }) => (
+                        <option key={value} value={value}>{label}</option>
+                      ))}
+                    </select>
+                    {optionalKey === 'financingMode' && (
+                      <p className="text-xs text-muted">
+                        Ces réponses ne constituent ni un engagement d&apos;achat ni une offre de financement.
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 {step.kind === 'contact' && (
                   <div className="space-y-5">
                     <div className="grid gap-4 sm:grid-cols-2">
@@ -633,8 +676,8 @@ export default function AvisPage() {
 
                     <p className="flex items-start gap-2 text-xs text-muted">
                       <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-lagoon" />
-                      Sans contact renseigné, vos réponses sont anonymes. Le
-                      contact est stocké séparément des réponses.
+                      Vous pouvez envoyer vos réponses sans cocher cette case.
+                      Vos coordonnées sont enregistrées uniquement si vous donnez votre accord.
                     </p>
                   </div>
                 )}
@@ -653,7 +696,7 @@ export default function AvisPage() {
                 </p>
               )}
 
-              {stepHasOptionalField(step) && (
+              {(optionalKey || stepHasOptionalField(step)) && (
                 <p className="mt-4 text-center text-[11px] text-muted">
                   Les champs marqués comme facultatifs peuvent rester vides.
                 </p>
@@ -724,9 +767,9 @@ export default function AvisPage() {
               <a href="/catalogue" className="btn-primary">
                 Voir le catalogue 3D
               </a>
-              <a href="/" className="btn-outline">
+              <Link prefetch={false} href="/" className="btn-outline">
                 Retour à l&apos;accueil
-              </a>
+              </Link>
             </div>
           </section>
         )}

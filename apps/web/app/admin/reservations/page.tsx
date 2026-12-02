@@ -86,7 +86,7 @@ export default function AdminReservationsPage() {
   const [reservations, setReservations] = useState<AdminReservation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(Date.now);
 
   // Dialogue de confirmation du Palier 2 (contrat déjà signé par l'admin).
   const [pendingConfirm, setPendingConfirm] = useState<AdminReservation | null>(null);
@@ -126,18 +126,25 @@ export default function AdminReservationsPage() {
     return () => window.removeEventListener('resize', updateScrollHint);
   }, [reservations, updateScrollHint]);
 
-  const load = useCallback(async (target: ReservationView) => {
+  const load = useCallback((target: ReservationView) =>
+    fetchAdminReservations(target)
+      .then((data) => {
+        setReservations(data);
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : 'Impossible de charger les réservations.');
+      })
+      .finally(() => {
+        setLoading(false);
+      }),
+    [],
+  );
+
+  const reload = (target: ReservationView) => {
     setLoading(true);
     setError('');
-    try {
-      const data = await fetchAdminReservations(target);
-      setReservations(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Impossible de charger les réservations.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    return load(target);
+  };
 
   useEffect(() => {
     if (user) void load(view);
@@ -151,6 +158,8 @@ export default function AdminReservationsPage() {
   const switchView = useCallback(
     (next: ReservationView) => {
       if (next === view) return;
+      setLoading(true);
+      setError('');
       setView(next);
     },
     [view],
@@ -172,7 +181,7 @@ export default function AdminReservationsPage() {
     setError('');
     try {
       await regenerateBuyerContract(reservation.id, force);
-      await load(view);
+      await reload(view);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Impossible de générer le contrat.');
     } finally {
@@ -212,7 +221,7 @@ export default function AdminReservationsPage() {
     try {
       await updateAdminReservationStatus(pendingCancel.id, 'annulee');
       setPendingCancel(null);
-      await load(view);
+      await reload(view);
     } catch (err) {
       setCancelError(err instanceof Error ? err.message : "Impossible d'annuler la réservation.");
     } finally {
@@ -235,7 +244,7 @@ export default function AdminReservationsPage() {
     try {
       await signContract(pendingSign.contract.id, signatureBlob);
       setPendingSign(null);
-      await load(view);
+      await reload(view);
     } catch (err) {
       setSignError(err instanceof Error ? err.message : 'Impossible de contre-signer le contrat.');
     } finally {
@@ -325,7 +334,7 @@ export default function AdminReservationsPage() {
             <div>
               <p className="text-sm text-paper font-mono">{error}</p>
               <button
-                onClick={() => void load(view)}
+                onClick={() => void reload(view)}
                 className="mt-3 bg-paper/10 hover:bg-paper/20 text-paper font-mono text-xs px-4 py-2 rounded transition-all"
               >
                 Réessayer
@@ -492,7 +501,7 @@ export default function AdminReservationsPage() {
                                     <>
                                       <span className="inline-flex items-center gap-1.5 bg-lagoon/15 text-lagoon-light border border-lagoon/40 px-2.5 py-1 rounded whitespace-nowrap">
                                         <FileText className="w-3 h-3" />
-                                        Signé par l'acheteur
+                                        Signé par l&apos;acheteur
                                       </span>
                                       <button
                                         type="button"
@@ -573,8 +582,8 @@ export default function AdminReservationsPage() {
                   Remplacer le contrat ?
                 </h3>
                 <p className="text-xs text-paper/70 font-mono mt-1 leading-relaxed">
-                  Ce contrat est déjà signé par l'administration mais pas encore par l'acheteur.
-                  Le remplacer supprimera le contrat signé actuel : l'acheteur devra re-signer.
+                  Ce contrat est déjà signé par l&apos;administration mais pas encore par l&apos;acheteur.
+                  Le remplacer supprimera le contrat signé actuel : l&apos;acheteur devra re-signer.
                   Cette action est irréversible.
                 </p>
                 <p className="text-xs text-paper/50 font-mono mt-2">
@@ -623,14 +632,14 @@ export default function AdminReservationsPage() {
                 </h3>
                 {pendingCancel.contract?.buyerSigned ? (
                   <p className="text-xs text-paper/70 font-mono mt-1 leading-relaxed">
-                    L'acheteur a déjà signé le contrat de vente. Annuler la réservation
-                    libérera l'unité mais laissera le contrat signé en archive annulée
+                    L&apos;acheteur a déjà signé le contrat de vente. Annuler la réservation
+                    libérera l&apos;unité mais laissera le contrat signé en archive annulée
                     (il restera visible côté acheteur dans son suivi). Cette action est
                     irréversible.
                   </p>
                 ) : (
                   <p className="text-xs text-paper/70 font-mono mt-1 leading-relaxed">
-                    La réservation sera annulée et l'unité redeviendra disponible.
+                    La réservation sera annulée et l&apos;unité redeviendra disponible.
                     Cette action est irréversible.
                   </p>
                 )}
@@ -689,7 +698,7 @@ export default function AdminReservationsPage() {
                   {pendingSign.unit.floor}
                 </p>
                 <p className="text-xs text-paper/50 font-mono mt-1">
-                  L'acheteur a déjà signé ; votre signature de promoteur finalisera
+                  L&apos;acheteur a déjà signé ; votre signature de promoteur finalisera
                   le contrat et sera embarquée sur le PDF.
                 </p>
               </div>

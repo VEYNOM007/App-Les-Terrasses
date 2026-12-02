@@ -56,7 +56,7 @@ export default function ArtisanWorkspace() {
                 <span className="text-paper font-bold">{artisanProfile.name}</span>
               </div>
               <div>
-                <span className="text-paper/60 block">Corps d'état :</span>
+                <span className="text-paper/60 block">Corps d&apos;état :</span>
                 <span className="text-sand">{artisanProfile.trade}</span>
               </div>
               <div>

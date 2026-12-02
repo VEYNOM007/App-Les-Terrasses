@@ -1,6 +1,6 @@
 import { execFileSync } from 'child_process';
 import * as path from 'path';
-import { TRUNCATE_METIER_SQL } from './common/testing/test-db.helper';
+import { RESET_TEST_DB_SQL } from './common/testing/test-db.helper';
 
 /**
  * Exécuté par Jest une seule fois, AVANT toutes les suites de tests.
@@ -10,7 +10,7 @@ import { TRUNCATE_METIER_SQL } from './common/testing/test-db.helper';
  * étape manuelle :
  *   1. crée la base si elle n'existe pas (idempotent, P1009 = existe déjà),
  *   2. applique les migrations en attente (prisma migrate deploy),
- *   3. purge les tables métier (TRUNCATE) pour partir d'un état vide.
+ *   3. purge les tables métier pour partir d'un état vide.
  *
  * C'est la seule source de vérité pour la synchronisation du schéma de
  * test : ni docker-compose, ni la CI ne doivent créer/migrer residence_catalog_test
@@ -47,9 +47,13 @@ function prismaCli(): string {
 module.exports = async function globalSetup(): Promise<void> {
   process.env.DATABASE_URL_TEST = process.env.DATABASE_URL_TEST ?? DEFAULT_TEST_URL;
   const testUrl = process.env.DATABASE_URL_TEST;
+  const testDbName = testDatabaseName(testUrl);
+  if (!/^[a-z0-9_]+_test$/i.test(testDbName)) {
+    throw new Error('DATABASE_URL_TEST doit désigner une base dédiée avec le suffixe _test.');
+  }
   process.env.DATABASE_URL = testUrl;
 
-  const createScript = `CREATE DATABASE "${testDatabaseName(testUrl)}";`;
+  const createScript = `CREATE DATABASE "${testDbName}";`;
   try {
     execFileSync(
       process.execPath,
@@ -74,6 +78,6 @@ module.exports = async function globalSetup(): Promise<void> {
   execFileSync(
     process.execPath,
     [prismaCli(), 'db', 'execute', '--url', testUrl, '--stdin'],
-    { input: TRUNCATE_METIER_SQL, env: buildChildEnv({}), stdio: 'pipe' },
+    { input: RESET_TEST_DB_SQL, env: buildChildEnv({}), stdio: 'pipe' },
   );
 };

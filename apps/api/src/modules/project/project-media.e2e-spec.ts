@@ -163,7 +163,7 @@ describe('ProjectModule — e2e HTTP médias admin (supertest)', () => {
     await createUserFixture({ email: 'admin-up1@test.tg', phone: '+22851000010', password: 'Secret123!', role: 'ADMIN' });
     const { units } = await createProjectWithBlockAndUnits(1);
     const token = await loginAndGetToken('admin-up1@test.tg', 'Secret123!');
-    const fileBuffer = Buffer.from('fake-png-bytes');
+    const fileBuffer = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aBrkAAAAASUVORK5CYII=', 'base64');
 
     const res = await request(app.getHttpServer())
       .post(`/${API_PREFIX}/admin/units/${units[0].id}/media/upload`)
@@ -371,7 +371,7 @@ describe('ProjectModule — e2e HTTP médias admin (supertest)', () => {
     await createUserFixture({ email: 'admin-pimg1@test.tg', phone: '+22851000020', password: 'Secret123!', role: 'ADMIN' });
     const { project } = await createProjectWithBlockAndUnits(1);
     const token = await loginAndGetToken('admin-pimg1@test.tg', 'Secret123!');
-    const fileBuffer = Buffer.from('fake-png-plan-de-masse');
+    const fileBuffer = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aBrkAAAAASUVORK5CYII=', 'base64');
 
     const res = await request(app.getHttpServer())
       .post(`/${API_PREFIX}/admin/projects/${project.id}/image/upload`)
@@ -439,6 +439,20 @@ describe('ProjectModule — e2e HTTP médias admin (supertest)', () => {
     expect(mockStorage.putObjectPublic).not.toHaveBeenCalled();
   });
 
+  it('refuse une signature de fichier incohérente avec le MIME déclaré', async () => {
+    const { project } = await createProjectWithBlockAndUnits(1);
+    const email = 'admin-signature@example.invalid';
+    const password = 'FixtureImage123!';
+    await createUserFixture({ email, password, role: 'ADMIN' });
+    const token = await loginAndGetToken(email, password);
+    const response = await request(app.getHttpServer())
+      .post('/' + API_PREFIX + '/admin/projects/' + project.id + '/image/upload')
+      .set('Authorization', 'Bearer ' + token)
+      .attach('file', Buffer.from('fixture non PNG'), { filename: 'image.png', contentType: 'image/png' });
+    expect(response.status).toBe(400);
+    expect(mockStorage.putObjectPublic).not.toHaveBeenCalled();
+  });
+
   it('POST /admin/projects/:projectId/image/upload projet inexistant -> 404', async () => {
     await createUserFixture({ email: 'admin-pimg4@test.tg', phone: '+22851000024', password: 'Secret123!', role: 'ADMIN' });
     const token = await loginAndGetToken('admin-pimg4@test.tg', 'Secret123!');
@@ -446,7 +460,7 @@ describe('ProjectModule — e2e HTTP médias admin (supertest)', () => {
     const res = await request(app.getHttpServer())
       .post(`/${API_PREFIX}/admin/projects/non-existent-id/image/upload`)
       .set('Authorization', `Bearer ${token}`)
-      .attach('file', Buffer.from('x'), { filename: 'p.png', contentType: 'image/png' });
+      .attach('file', Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aBrkAAAAASUVORK5CYII=', 'base64'), { filename: 'p.png', contentType: 'image/png' });
 
     expect(res.status).toBe(404);
     expect(mockStorage.putObjectPublic).not.toHaveBeenCalled();
@@ -620,7 +634,7 @@ describe('ProjectModule — e2e HTTP médias admin (supertest)', () => {
     await createUserFixture({ email: 'admin-bimg1@test.tg', phone: '+22851000040', password: 'Secret123!', role: 'ADMIN' });
     const { block } = await createProjectWithBlockAndUnits(1);
     const token = await loginAndGetToken('admin-bimg1@test.tg', 'Secret123!');
-    const fileBuffer = Buffer.from('fake-png-floorplan');
+    const fileBuffer = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aBrkAAAAASUVORK5CYII=', 'base64');
 
     const res = await request(app.getHttpServer())
       .post(`/${API_PREFIX}/admin/blocks/${block.id}/image/upload`)

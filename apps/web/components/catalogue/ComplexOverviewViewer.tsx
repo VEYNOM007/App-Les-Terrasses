@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import ImageLightbox from '../ImageLightbox';
+import { MARKET_STUDY_MODE, renderNotice } from '../../lib/market-mode';
 
 export interface BlockTarget {
   id: string;
@@ -121,8 +122,11 @@ function AerialPhotoView({
 
       <div className="mt-3 flex w-full max-w-5xl flex-col items-start justify-between gap-3 rounded-xl border border-line bg-white p-4 shadow-card sm:flex-row sm:items-center">
         <div>
-          <h4 className="font-serif text-sm font-semibold text-ink">{view.subtitle || view.title}</h4>
-          {view.description && (
+          <h4 className="font-serif text-sm font-semibold text-ink">
+            {MARKET_STUDY_MODE ? view.title : view.subtitle || view.title}
+          </h4>
+          <p className="mt-1 text-xs font-medium text-ink">{renderNotice(view.imageUrl)}</p>
+          {!MARKET_STUDY_MODE && view.description && (
             <p className="mt-1 text-xs leading-relaxed text-muted">{view.description}</p>
           )}
         </div>
@@ -136,6 +140,7 @@ function AerialPhotoView({
       <ImageLightbox
         src={view.imageUrl}
         alt={view.title}
+        caption={renderNotice(view.imageUrl)}
         isOpen={lightboxOpen}
         onClose={() => setLightboxOpen(false)}
       />

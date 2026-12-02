@@ -3,8 +3,6 @@ import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import MarketStudyBanner from '../../components/MarketStudyBanner';
 
-import { PROJECT_LOCATION } from '../../lib/project-info';
-
 export const metadata = {
   title: 'Confidentialité des données — Les Terrasses',
   description:
@@ -16,10 +14,8 @@ const SECTIONS = [
     title: 'Qui traite vos données ?',
     body: (
       <>
-        Le projet <strong>Les Terrasses</strong> ({PROJECT_LOCATION}). Le projet
-        n&apos;a pas encore d&apos;entité légale : aucun contrat de vente
-        n&apos;est proposé et aucun paiement n&apos;est accepté. Pour toute
-        question ou demande de suppression :{' '}
+        L&apos;identité du responsable du traitement reste à confirmer. Pour toute
+        question ou demande concernant vos données, écrivez à{' '}
         <a
           href="mailto:immo.les.terrasses@gmail.com"
           className="font-medium text-laterite underline underline-offset-4"
@@ -35,13 +31,13 @@ const SECTIONS = [
     body: (
       <>
         Les réponses au questionnaire (résidence, projet, budget, attentes) sont
-        enregistrées <strong>sans identifiant</strong>. Les textes libres
+        enregistrées avec un identifiant technique. Les textes libres
         facultatifs et les précisions « Autre » sont enregistrés.{' '}
         <strong>
           Ne saisissez pas de données personnelles sensibles dans ces champs.
         </strong>{' '}
         Le contact (e-mail ou WhatsApp) est <strong>facultatif</strong> et stocké
-        dans une table séparée des réponses. La source d&apos;arrivée (
+        séparément et relié à votre réponse. La source d&apos;arrivée (
         <code>?src=</code>, par exemple un QR code de flyer) est conservée dans
         un cookie pendant 90 jours. Aucune adresse IP n&apos;est enregistrée
         avec les réponses.
@@ -64,11 +60,11 @@ const SECTIONS = [
     title: 'Combien de temps et pour qui ?',
     body: (
       <>
-        Les réponses sont conservées le temps de l&apos;étude. Le contact est
-        supprimé sur simple demande. Aucune donnée n&apos;est vendue, louée ou
-        transmise à un tiers à des fins publicitaires. Seuls les prestataires
-        techniques nécessaires au fonctionnement du site (hébergement, stockage
-        des images) y accèdent.
+        Les réponses sont conservées le temps de l&apos;étude. Vous pouvez demander
+        la suppression de vos coordonnées à tout moment. Leur durée maximale
+        de conservation reste à confirmer. L&apos;architecte reçoit des statistiques
+        agrégées. Seuls les administrateurs autorisés peuvent exporter les
+        coordonnées fournies avec consentement.
       </>
     ),
   },

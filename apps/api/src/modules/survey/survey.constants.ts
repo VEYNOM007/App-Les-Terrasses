@@ -5,6 +5,11 @@
  * enregistrer une réponse hors référentiel, même en contournant l'interface.
  */
 
+export const MARKETING_SOURCES = new Set([
+  'instagram-bio', 'instagram-story', 'carrousel-instagram', 'facebook-groupe',
+  'whatsapp', 'tiktok', 'youtube', 'ambassade', 'pub-instagram',
+]);
+
 export const RESIDENCE_VALUES = [
   'LOME',
   'TOGO_AUTRE',
@@ -17,6 +22,7 @@ export const TOGO_LINK_VALUES = ['RESIDENT', 'DIASPORA', 'LES_DEUX'] as const;
 
 export const PROJECT_GOAL_VALUES = [
   'RESIDENCE_PRINCIPALE',
+  'RESIDENCE_SECONDAIRE',
   'FAMILLE',
   'LOCATIF',
   'RETRAITE',
@@ -24,9 +30,35 @@ export const PROJECT_GOAL_VALUES = [
 
 export const PREFERENCE_VALUES = ['APPARTEMENT', 'MAISON_TERRAIN', 'TERRAIN_SEUL'] as const;
 
-export const BUDGET_VALUES = ['LT_20M', '20_35M', '35_50M', '50_75M', 'GT_75M'] as const;
+export const BUDGET_VALUES = ['LT_20M', '20_35M', '35_50M', '50_75M', 'GT_75M', 'UNDEFINED'] as const;
 
 export const BUDGET_CURRENCY_VALUES = ['XOF', 'EUR'] as const;
+
+export const ACQUISITION_HORIZON_LABELS = {
+  LT_12M: 'Moins de 12 mois',
+  '1_2Y': 'Entre 1 et 2 ans',
+  '2_5Y': 'Entre 2 et 5 ans',
+  GT_5Y: 'Plus de 5 ans',
+  UNDEFINED: 'Aucun projet défini pour le moment',
+};
+
+export const LIVING_AREA_LABELS = {
+  LT_40: 'Moins de 40 m²',
+  '40_60': 'De 40 à moins de 60 m²',
+  '60_80': 'De 60 à moins de 80 m²',
+  '80_100': 'De 80 à moins de 100 m²',
+  '100_130': 'De 100 à moins de 130 m²',
+  GTE_130: '130 m² ou plus',
+  UNKNOWN: 'Je ne sais pas encore',
+};
+
+export const FINANCING_MODE_LABELS = {
+  OWN_FUNDS: 'Fonds propres',
+  MORTGAGE: 'Crédit immobilier',
+  MIXED: 'Fonds propres et crédit immobilier',
+  INSTALLMENTS: 'Paiement échelonné, si proposé',
+  UNKNOWN: 'Je ne sais pas encore',
+};
 
 export const SIZE_VALUES = ['STUDIO', 'T2', 'T3', 'T4', 'T5'] as const;
 
@@ -45,6 +77,7 @@ export const BLOCKER_VALUES = [
   'AVIS_FAMILLE',
   'PRIX',
   'AUTRE',
+  'AUCUN',
 ] as const;
 
 export const REASSURANCE_VALUES = [
@@ -63,7 +96,7 @@ export const TOP_ATOUTS_LABELS: Record<string, string> = {
   securite: 'Résidence fermée et sécurisée',
   parc: 'Parc central planté',
   services: 'Services partagés entre résidents',
-  conciergerie: 'Option de conciergerie pour louer votre appartement',
+  conciergerie: 'Option de conciergerie pour louer votre logement',
   mer: 'À environ 550 m de la mer et 3 minutes d’Agbodrafo en voiture',
   commerces: 'Locaux commerciaux prévus dans la résidence',
 };
@@ -73,6 +106,9 @@ export const SURVEY_CONSENT_VERSION = '2026-10-28';
 
 /** Libellés utilisés dans l'export CSV (l'admin affiche les siens côté web). */
 export const SURVEY_FIELD_LABELS: Record<string, Record<string, string>> = {
+  acquisitionHorizon: ACQUISITION_HORIZON_LABELS,
+  livingArea: LIVING_AREA_LABELS,
+  financingMode: FINANCING_MODE_LABELS,
   residence: {
     LOME: 'Lomé',
     TOGO_AUTRE: 'Ailleurs au Togo',
@@ -87,12 +123,13 @@ export const SURVEY_FIELD_LABELS: Record<string, Record<string, string>> = {
   },
   projectGoal: {
     RESIDENCE_PRINCIPALE: 'Résidence principale',
+    RESIDENCE_SECONDAIRE: 'Résidence secondaire / vacances',
     FAMILLE: 'Famille',
     LOCATIF: 'Investissement locatif',
     RETRAITE: 'Retraite / retour au pays',
   },
   preference: {
-    APPARTEMENT: 'Appartement en résidence sécurisée',
+    APPARTEMENT: 'Appartement',
     MAISON_TERRAIN: 'Maison / mini-villa avec terrain',
     TERRAIN_SEUL: 'Terrain seul',
   },
@@ -102,6 +139,7 @@ export const SURVEY_FIELD_LABELS: Record<string, Record<string, string>> = {
     '35_50M': '35 à 50 M FCFA',
     '50_75M': '50 à 75 M FCFA',
     GT_75M: 'Plus de 75 M FCFA',
+    UNDEFINED: 'Je n’ai pas encore défini mon budget',
   },
   budgetCurrency: {
     XOF: 'FCFA',
@@ -118,7 +156,7 @@ export const SURVEY_FIELD_LABELS: Record<string, Record<string, string>> = {
     securite: 'Résidence fermée et sécurisée',
     parc: 'Parc central planté',
     services: 'Services partagés entre résidents',
-    conciergerie: 'Option de conciergerie pour louer votre appartement',
+    conciergerie: 'Option de conciergerie pour louer votre logement',
     mer: 'À environ 550 m de la mer et 3 minutes d’Agbodrafo en voiture',
     commerces: 'Locaux commerciaux prévus dans la résidence',
   },
@@ -135,6 +173,7 @@ export const SURVEY_FIELD_LABELS: Record<string, Record<string, string>> = {
     ELOIGNEMENT: 'Éloignement',
     AVIS_FAMILLE: 'Avis de la famille',
     PRIX: 'Prix',
+    AUCUN: 'Aucun frein particulier',
     AUTRE: 'Autre',
   },
   reassurances: {

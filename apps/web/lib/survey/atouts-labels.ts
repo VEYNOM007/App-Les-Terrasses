@@ -3,7 +3,7 @@ export const ATOUTS_LABELS: Record<string, string> = {
   securite: 'Résidence fermée et sécurisée',
   parc: 'Parc central planté',
   services: 'Services partagés entre résidents',
-  conciergerie: 'Option de conciergerie pour louer votre appartement',
+  conciergerie: 'Option de conciergerie pour louer votre logement',
   mer: 'À environ 550 m de la mer et 3 minutes d’Agbodrafo en voiture',
   commerces: 'Locaux commerciaux prévus dans la résidence',
 };

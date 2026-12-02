@@ -2,12 +2,12 @@
 
 import React from 'react';
 import { ArrowRight, MapPin } from 'lucide-react';
-import { MARKET_STUDY_MODE, SURVEY_PATH } from '../lib/market-mode';
+import { ARCHITECTURAL_RENDER_NOTICE, MARKET_STUDY_MODE, SURVEY_PATH } from '../lib/market-mode';
 
 export default function Hero() {
   const primaryHref = MARKET_STUDY_MODE ? SURVEY_PATH : '/catalogue';
   const primaryLabel = MARKET_STUDY_MODE
-    ? 'Donnez votre avis (2 min)'
+    ? 'Donnez votre avis'
     : 'Réserver ma place';
 
   return (
@@ -29,14 +29,13 @@ export default function Hero() {
           </p>
 
           <h1 className="mt-4 font-serif text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
-            Votre appartement à Lomé,{' '}
-            <em className="italic text-laterite-light">conçu avec vous</em>
+            Les Terrasses —{' '}
+            <em className="italic text-laterite-light">Un autre art de vivre.</em>
           </h1>
 
           <p className="mt-5 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg">
-            Studios, T2, T3, T4 et T5 dans une résidence fermée à Gbodjomé.
-            Le projet est à l&apos;étude : vos réponses orientent les
-            typologies, les prix et les plans.
+            Un projet d’appartements à Gbodjomé. Vos réponses à l’étude de
+            marché aideront à définir les typologies, les plans et les espaces communs.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -51,6 +50,7 @@ export default function Hero() {
           <p className="mt-4 text-xs text-white/60">
             2 minutes · sans engagement · anonyme
           </p>
+          <p className="mt-2 text-xs font-medium text-white/85">{ARCHITECTURAL_RENDER_NOTICE}</p>
         </div>
       </div>
     </section>

@@ -759,6 +759,9 @@ model SurveyResponse {
   budget         String
   budgetCurrency String
   size           String
+  acquisitionHorizon String?
+  livingArea         String?
+  financingMode      String?
   decisionMakers String[]
   blockers       String[]
   reassurances      String[]

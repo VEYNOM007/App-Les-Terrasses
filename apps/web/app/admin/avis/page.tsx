@@ -19,7 +19,16 @@ import {
 } from '../../../lib/api';
 import { answerLabel, budgetLabel } from '../../../lib/survey/labels';
 import { computeIntentStats, rankAtouts } from '../../../lib/survey/intent-stats';
+import { OPTIONAL_QUESTIONS, type OptionalQuestionKey } from '../../../lib/survey/questions';
 import { ATOUTS_LABELS } from '../../../lib/survey/atouts-labels';
+
+const OPTIONAL_STATS: Record<OptionalQuestionKey, string> = {
+  acquisitionHorizon: 'Horizon d’acquisition',
+  livingArea: 'Superficie habitable',
+  financingMode: 'Mode de financement',
+};
+
+const OPTIONAL_STATS_KEYS: OptionalQuestionKey[] = ['acquisitionHorizon', 'livingArea', 'financingMode'];
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleString('fr-FR', {
@@ -120,7 +129,9 @@ export default function AdminAvisPage() {
     const withContact = entries.filter((entry) => entry.contact !== null).length;
     const topResidence = topCount(entries.map((entry) => entry.residence));
     const topBudget = topCount(
-      entries.map((entry) => `${entry.budgetCurrency}:${entry.budget}`),
+      entries.map((entry) => entry.budget === 'UNDEFINED'
+        ? 'XOF:UNDEFINED'
+        : `${entry.budgetCurrency}:${entry.budget}`),
     );
 
     return {
@@ -133,6 +144,18 @@ export default function AdminAvisPage() {
       atoutRanks: rankAtouts(entries),
     };
   }, [entries, sources]);
+
+  const optionalStats = useMemo(() => OPTIONAL_STATS_KEYS.map((key) => {
+    const counts = new Map<string, number>();
+    for (const entry of filtered) {
+      const value = entry[key];
+      if (value) counts.set(value, (counts.get(value) ?? 0) + 1);
+    }
+    const options = OPTIONAL_QUESTIONS[key].options
+      .map(({ value, label }) => ({ label, count: counts.get(value) ?? 0 }))
+      .filter(({ count }) => count > 0);
+    return { key, options, total: options.reduce((total, { count }) => total + count, 0) };
+  }), [filtered]);
 
   const exportSource = source === 'ALL' ? undefined : source;
 
@@ -280,6 +303,25 @@ export default function AdminAvisPage() {
           </p>
         </div>
 
+        {!loading && !error && (
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            {optionalStats.map(({ key, options, total }) => (
+              <div key={key} className="rounded-xl border border-paper/15 bg-ink-card p-4 text-xs">
+                <h2 className="font-medium text-paper">{OPTIONAL_STATS[key]}</h2>
+                <p className="mt-1 text-paper/60">{total} sur {filtered.length} réponses renseignées</p>
+                <ul className="mt-3 space-y-2 text-paper/80">
+                  {options.map(({ label, count }) => (
+                    <li key={label} className="flex items-start justify-between gap-3">
+                      <span>{label}</span>
+                      <span className="font-mono">{count}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+
         {loading && (
           <div className="mt-8 flex items-center gap-3 text-xs text-paper/60">
             <Loader2 className="h-4 w-4 animate-spin" /> Chargement des réponses…
@@ -356,6 +398,10 @@ export default function AdminAvisPage() {
                           ['Projet', answerLabel('projectGoal', entry.projectGoal)],
                           ['Préférence', answerLabel('preference', entry.preference)],
                           ['Taille', answerLabel('size', entry.size)],
+                          ...OPTIONAL_STATS_KEYS.map((key) => [
+                            OPTIONAL_STATS[key],
+                            OPTIONAL_QUESTIONS[key].options.find(({ value }) => value === entry[key])?.label ?? '—',
+                          ]),
                           [
                             'Décision',
                             entry.decisionMakers
@@ -399,14 +445,14 @@ export default function AdminAvisPage() {
 
                       {entry.whyText && (
                         <div>
-                          <p className="text-paper/40">Pourquoi ce projet à prix égal</p>
+                          <p className="text-paper/40">Critères de choix à budget égal</p>
                           <p className="mt-1 whitespace-pre-wrap text-paper/85">{entry.whyText}</p>
                         </div>
                       )}
 
                       {entry.experienceText && (
                         <div>
-                          <p className="text-paper/40">Expérience d&apos;achat au Togo</p>
+                          <p className="text-paper/40">Expérience d&apos;achat d’un logement au Togo</p>
                           <p className="mt-1 whitespace-pre-wrap text-paper/85">
                             {entry.experienceText}
                           </p>

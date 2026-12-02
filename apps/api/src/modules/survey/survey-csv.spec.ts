@@ -11,6 +11,9 @@ const ROW: SurveyCsvRow = {
   budget: '20_35M',
   budgetCurrency: 'XOF',
   size: 'T3',
+  acquisitionHorizon: null,
+  livingArea: null,
+  financingMode: null,
   decisionMakers: ['MOI', 'CONJOINT'],
   blockers: ['PRIX'],
   reassurances: ['TITRE_PAR_LOT', 'SUIVI_PHOTO'],
@@ -37,6 +40,21 @@ describe('csvCell', () => {
 });
 
 describe('toArchitectCsv', () => {
+  it('agrège les préférences facultatives avec le même seuil de confidentialité', () => {
+    const rows = [
+      ...Array.from({ length: 5 }, () => ({
+        ...ROW, acquisitionHorizon: '1_2Y', livingArea: '60_80', financingMode: 'OWN_FUNDS',
+      })),
+      { ...ROW, financingMode: 'INSTALLMENTS' },
+      ...Array.from({ length: 4 }, () => ROW),
+    ];
+    const csv = toArchitectCsv(rows);
+    expect(csv).toContain('Horizon d’acquisition;Entre 1 et 2 ans;5');
+    expect(csv).toContain('Superficie habitable;De 60 à moins de 80 m²;5');
+    expect(csv).toContain('Mode de financement;Fonds propres;5');
+    expect(csv).not.toContain('Paiement échelonné');
+    expect(toArchitectCsv(rows.slice(0, 9))).not.toContain('Fonds propres');
+  });
   it('publie des effectifs agrégés et omet les groupes rares, les textes et les sources inconnues brutes', () => {
     const rows = [
       ...Array.from({ length: 6 }, () => ({ ...ROW, source: 'instagram-bio' })),

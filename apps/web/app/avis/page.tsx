@@ -13,6 +13,8 @@ import {
 import Brand from '../../components/Brand';
 import {
   BUDGET_OPTIONS,
+  OPTIONAL_QUESTIONS,
+  type OptionalQuestionKey,
   initialAnswers,
   SURVEY_STEPS,
   TOTAL_QUESTIONS,
@@ -29,6 +31,12 @@ import { readSourceCookie } from '../../lib/survey/source';
 import { submitSurvey } from '../../lib/api';
 
 type Phase = 'intro' | 'form' | 'done';
+
+const OPTIONAL_FIELD_BY_STEP: Partial<Record<SurveyStep['key'], OptionalQuestionKey>> = {
+  projectGoal: 'acquisitionHorizon',
+  budget: 'financingMode',
+  size: 'livingArea',
+};
 
 /**
  * La note « champs facultatifs » ne s'affiche que sur les écrans qui
@@ -60,6 +68,7 @@ export default function AvisPage() {
 
   const steps = SURVEY_STEPS;
   const step = steps[stepIndex];
+  const optionalKey = OPTIONAL_FIELD_BY_STEP[step.key];
   const progress = phase === 'done' ? 100 : ((stepIndex + 1) / TOTAL_QUESTIONS) * 100;
   /** L'écran des atouts ne permet pas de revenir à la note « avant ». */
   const canGoBack = stepIndex > 0 && step?.kind !== 'atouts';
@@ -79,11 +88,12 @@ export default function AvisPage() {
   ) {
     const current = answers[key];
     const isAdding = !current.includes(value);
-    const next = isAdding
-      ? [...current, value]
-      : current.filter((item) => item !== value);
+    let next = isAdding ? [...current, value] : current.filter((item) => item !== value);
+    if (key === 'blockers' && isAdding) {
+      next = value === 'AUCUN' ? [value] : next.filter((item) => item !== 'AUCUN');
+    }
     update(key, next);
-    if (!isAdding && value.toUpperCase() === 'AUTRE') {
+    if (current.includes('AUTRE') && !next.includes('AUTRE')) {
       const otherKey = getOtherKeyForMulti(key);
       if (otherKey && answers.otherAnswers[otherKey]) {
         const updated = { ...answers.otherAnswers };
@@ -580,6 +590,30 @@ export default function AvisPage() {
                   </div>
                 )}
 
+                {optionalKey && (
+                  <div className="space-y-2 border-t border-line pt-4">
+                    <label htmlFor={optionalKey} className="block text-sm font-medium text-ink">
+                      {OPTIONAL_QUESTIONS[optionalKey].title} <span className="text-muted">(facultatif)</span>
+                    </label>
+                    <select
+                      id={optionalKey}
+                      value={answers[optionalKey]}
+                      onChange={(event) => update(optionalKey, event.target.value)}
+                      className="w-full rounded-xl border border-line bg-white px-3 py-3 text-sm text-ink focus:border-laterite focus:outline-none"
+                    >
+                      <option value="">Choisir une réponse</option>
+                      {OPTIONAL_QUESTIONS[optionalKey].options.map(({ value, label }) => (
+                        <option key={value} value={value}>{label}</option>
+                      ))}
+                    </select>
+                    {optionalKey === 'financingMode' && (
+                      <p className="text-xs text-muted">
+                        Ces réponses ne constituent ni un engagement d&apos;achat ni une offre de financement.
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 {step.kind === 'contact' && (
                   <div className="space-y-5">
                     <div className="grid gap-4 sm:grid-cols-2">
@@ -652,7 +686,7 @@ export default function AvisPage() {
                 </p>
               )}
 
-              {stepHasOptionalField(step) && (
+              {(optionalKey || stepHasOptionalField(step)) && (
                 <p className="mt-4 text-center text-[11px] text-muted">
                   Les champs marqués comme facultatifs peuvent rester vides.
                 </p>

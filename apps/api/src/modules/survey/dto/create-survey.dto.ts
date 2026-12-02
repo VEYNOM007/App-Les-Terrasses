@@ -42,6 +42,9 @@ export class OtherAnswersConstraint implements ValidatorConstraintInterface {
   }
 }
 import {
+  ACQUISITION_HORIZON_LABELS,
+  FINANCING_MODE_LABELS,
+  LIVING_AREA_LABELS,
   BLOCKER_VALUES,
   BUDGET_CURRENCY_VALUES,
   BUDGET_VALUES,
@@ -110,6 +113,18 @@ export class CreateSurveyDto {
   @IsString()
   @IsIn([...SIZE_VALUES])
   size!: string;
+
+  @IsOptional()
+  @IsIn(Object.keys(ACQUISITION_HORIZON_LABELS))
+  acquisitionHorizon?: string;
+
+  @IsOptional()
+  @IsIn(Object.keys(LIVING_AREA_LABELS))
+  livingArea?: string;
+
+  @IsOptional()
+  @IsIn(Object.keys(FINANCING_MODE_LABELS))
+  financingMode?: string;
 
   @IsArray()
   @ArrayMinSize(1)

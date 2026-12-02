@@ -52,6 +52,19 @@ describe('Questionnaire et exports avec PostgreSQL', () => {
     expect(await prisma.surveyResponse.count()).toBe(countBefore);
   });
 
+  it('persiste les choix du lot 4', async () => {
+    const http = request(app.getHttpServer());
+    const choices = {
+      acquisitionHorizon: '1_2Y', livingArea: '60_80', financingMode: 'MIXED',
+      budget: 'UNDEFINED', projectGoal: 'RESIDENCE_SECONDAIRE', blockers: ['AUCUN'],
+    };
+    const submission = await http.post('/survey').send({ ...ANSWER, ...choices, residence: 'LOME', source: 'recette-lot4' }).expect(201);
+    expect(await prisma.surveyResponse.findUniqueOrThrow({ where: { id: submission.body.id } }))
+      .toMatchObject(choices);
+    await http.post('/survey').send({ ...ANSWER, livingArea: '61' }).expect(400);
+    await http.post('/survey').send({ ...ANSWER, blockers: ['AUCUN', 'PRIX'] }).expect(400);
+  });
+
   it('conserve la précision et réserve les exports aux administrateurs', async () => {
     const http = request(app.getHttpServer());
     const jwt = new JwtService({ secret: process.env.JWT_SECRET });
@@ -78,6 +91,7 @@ describe('Questionnaire et exports avec PostgreSQL', () => {
     });
     expect(persisted.otherAnswers).toEqual({ residence: precision });
     expect(persisted.contact).toBeNull();
+    expect(persisted).toMatchObject({ acquisitionHorizon: null, livingArea: null, financingMode: null });
     await prisma.surveyResponse.create({
       data: { ...ANSWER, source: '', contact: { create: {
         email: 'ancien@example.invalid', consent: false, consentVersion: 'ancien',

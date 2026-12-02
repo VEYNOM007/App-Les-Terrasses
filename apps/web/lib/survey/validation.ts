@@ -16,6 +16,9 @@ export interface SurveySubmission {
   budget: string;
   budgetCurrency: BudgetCurrency;
   size: string;
+  acquisitionHorizon?: string;
+  livingArea?: string;
+  financingMode?: string;
   decisionMakers: string[];
   blockers: string[];
   reassurances: string[];
@@ -162,6 +165,9 @@ export function buildSubmission(
     budget: answers.budget,
     budgetCurrency: answers.budgetCurrency,
     size: answers.size,
+    acquisitionHorizon: answers.acquisitionHorizon || undefined,
+    livingArea: answers.livingArea || undefined,
+    financingMode: answers.financingMode || undefined,
     decisionMakers: [...answers.decisionMakers],
     blockers: [...answers.blockers],
     reassurances: [...answers.reassurances],

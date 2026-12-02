@@ -10,6 +10,10 @@ export class SurveyService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreateSurveyDto): Promise<{ id: string }> {
+    if (dto.blockers.includes('AUCUN') && dto.blockers.length > 1) {
+      throw new BadRequestException('Aucun frein particulier doit être sélectionné seul.');
+    }
+
     const email = dto.contact?.email?.trim().toLowerCase() ?? null;
     const whatsapp = dto.contact?.whatsapp?.trim() ?? null;
     const hasContact = email !== null || whatsapp !== null;
@@ -65,6 +69,9 @@ export class SurveyService {
           budget: dto.budget,
           budgetCurrency: dto.budgetCurrency,
           size: dto.size,
+          acquisitionHorizon: dto.acquisitionHorizon,
+          livingArea: dto.livingArea,
+          financingMode: dto.financingMode,
           decisionMakers: dto.decisionMakers,
           blockers: dto.blockers,
           reassurances: dto.reassurances,
@@ -129,6 +136,7 @@ export class SurveyService {
       select: {
         residence: true, source: true, projectGoal: true, preference: true,
         budget: true, size: true, blockers: true, reassurances: true,
+        acquisitionHorizon: true, livingArea: true, financingMode: true,
         topAtouts: true, intentBefore: true, intentAfter: true,
       },
     });

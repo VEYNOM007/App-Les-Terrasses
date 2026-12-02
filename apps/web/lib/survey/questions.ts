@@ -1,5 +1,5 @@
 /**
- * Questionnaire « étude de marché » — 12 questions, une par écran.
+ * Questionnaire « étude de marché ».
  *
  * Les clés envoyées à l'API sont stables (majuscules pour les choix) afin de
  * pouvoir agréger les réponses sans dépendre des libellés affichés.
@@ -16,6 +16,9 @@ export interface SurveyAnswers {
   budget: string;
   budgetCurrency: BudgetCurrency;
   size: string;
+  acquisitionHorizon: string;
+  livingArea: string;
+  financingMode: string;
   decisionMakers: string[];
   blockers: string[];
   reassurances: string[];
@@ -35,6 +38,43 @@ export interface SurveyOption {
   label: string;
   description?: string;
 }
+
+export const OPTIONAL_QUESTIONS = {
+  acquisitionHorizon: {
+    title: 'À quel horizon envisagez-vous une acquisition immobilière ?',
+    options: [
+      { value: 'LT_12M', label: 'Moins de 12 mois' },
+      { value: '1_2Y', label: 'Entre 1 et 2 ans' },
+      { value: '2_5Y', label: 'Entre 2 et 5 ans' },
+      { value: 'GT_5Y', label: 'Plus de 5 ans' },
+      { value: 'UNDEFINED', label: 'Aucun projet défini pour le moment' },
+    ],
+  },
+  livingArea: {
+    title: 'Quelle superficie habitable vous conviendrait ?',
+    options: [
+      { value: 'LT_40', label: 'Moins de 40 m²' },
+      { value: '40_60', label: 'De 40 à moins de 60 m²' },
+      { value: '60_80', label: 'De 60 à moins de 80 m²' },
+      { value: '80_100', label: 'De 80 à moins de 100 m²' },
+      { value: '100_130', label: 'De 100 à moins de 130 m²' },
+      { value: 'GTE_130', label: '130 m² ou plus' },
+      { value: 'UNKNOWN', label: 'Je ne sais pas encore' },
+    ],
+  },
+  financingMode: {
+    title: 'Quel mode de financement envisageriez-vous ?',
+    options: [
+      { value: 'OWN_FUNDS', label: 'Fonds propres' },
+      { value: 'MORTGAGE', label: 'Crédit immobilier' },
+      { value: 'MIXED', label: 'Fonds propres et crédit immobilier' },
+      { value: 'INSTALLMENTS', label: 'Paiement échelonné, si proposé' },
+      { value: 'UNKNOWN', label: 'Je ne sais pas encore' },
+    ],
+  },
+} satisfies Record<string, { title: string; options: SurveyOption[] }>;
+
+export type OptionalQuestionKey = keyof typeof OPTIONAL_QUESTIONS;
 
 export type SingleKey = 'residence' | 'togoLink' | 'projectGoal' | 'preference' | 'size';
 export type MultiKey = 'decisionMakers' | 'blockers' | 'reassurances';
@@ -132,7 +172,7 @@ export const ATOUTS_ITEMS = [
   'Résidence fermée et sécurisée',
   'Parc central planté',
   'Services partagés entre résidents',
-  'Option de conciergerie pour louer votre appartement',
+  'Option de conciergerie pour louer votre logement',
   'À environ 550 m de la mer et 3 minutes d’Agbodrafo en voiture',
   'Locaux commerciaux prévus dans la résidence',
 ];
@@ -141,7 +181,7 @@ export const TOP_ATOUTS_OPTIONS = [
   { value: 'securite', label: 'Résidence fermée et sécurisée' },
   { value: 'parc', label: 'Parc central planté' },
   { value: 'services', label: 'Services partagés entre résidents' },
-  { value: 'conciergerie', label: 'Option de conciergerie pour louer votre appartement' },
+  { value: 'conciergerie', label: 'Option de conciergerie pour louer votre logement' },
   { value: 'mer', label: 'Proximité de la mer / Agbodrafo' },
   { value: 'commerces', label: 'Locaux commerciaux prévus dans la résidence' },
 ];
@@ -175,6 +215,7 @@ export const SURVEY_STEPS: SurveyStep[] = [
     title: 'À quoi servirait ce logement ?',
     options: [
       { value: 'RESIDENCE_PRINCIPALE', label: 'Résidence principale' },
+      { value: 'RESIDENCE_SECONDAIRE', label: 'Résidence secondaire / vacances' },
       { value: 'FAMILLE', label: 'Pour ma famille' },
       { value: 'LOCATIF', label: 'Investissement locatif' },
       { value: 'RETRAITE', label: 'Retraite ou retour au pays' },
@@ -185,27 +226,15 @@ export const SURVEY_STEPS: SurveyStep[] = [
     kind: 'single',
     title: 'À budget égal, que préféreriez-vous ?',
     options: [
-      {
-        value: 'APPARTEMENT',
-        label: 'Un appartement en résidence sécurisée',
-        description: 'Services communs, gardiennage, proximité des commerces.',
-      },
-      {
-        value: 'MAISON_TERRAIN',
-        label: 'Une maison ou mini-villa avec terrain, plus loin',
-        description: 'Plus d’espace et un terrain privatif, quitte à s’éloigner.',
-      },
-      {
-        value: 'TERRAIN_SEUL',
-        label: 'Un terrain seul',
-        description: 'Pour construire à votre rythme.',
-      },
+      { value: 'APPARTEMENT', label: 'Un appartement' },
+      { value: 'MAISON_TERRAIN', label: 'Une maison ou mini-villa avec terrain' },
+      { value: 'TERRAIN_SEUL', label: 'Un terrain seul' },
     ],
   },
   {
     key: 'whyText',
     kind: 'text',
-    title: 'À prix égal, pourquoi choisiriez-vous ce projet ?',
+    title: 'Qu’est-ce qui guiderait votre choix à budget égal ?',
     hint: 'Facultatif. Ce qui ferait vraiment la différence pour vous.',
     placeholder: 'Emplacement, qualité, sécurité, confiance, famille…',
     maxLength: 600,
@@ -253,6 +282,7 @@ export const SURVEY_STEPS: SurveyStep[] = [
       { value: 'ELOIGNEMENT', label: 'L’éloignement' },
       { value: 'AVIS_FAMILLE', label: 'L’avis de la famille' },
       { value: 'PRIX', label: 'Le prix' },
+      { value: 'AUCUN', label: 'Aucun frein particulier' },
       { value: 'AUTRE', label: 'Autre chose' },
     ],
   },
@@ -274,7 +304,7 @@ export const SURVEY_STEPS: SurveyStep[] = [
   {
     key: 'experienceText',
     kind: 'text',
-    title: 'Avez-vous déjà acheté un appartement au Togo ?',
+    title: 'Avez-vous déjà acheté un logement au Togo ?',
     hint: 'Facultatif. Racontez ce qui s’est bien ou mal passé.',
     placeholder: 'Votre expérience, vos inquiétudes, ce que vous avez appris…',
     maxLength: 1200,
@@ -283,7 +313,7 @@ export const SURVEY_STEPS: SurveyStep[] = [
   {
     key: 'intentBefore',
     kind: 'intent',
-    title: 'Si un appartement dans cette résidence vous était proposé, seriez-vous intéressé(e) ?',
+    title: 'Si un logement dans cette résidence vous était proposé, seriez-vous intéressé(e) ?',
     hint: 'Notez votre intention avant de découvrir le détail du programme, de 1 (pas du tout) à 5 (très intéressé(e)).',
   },
   {
@@ -298,7 +328,7 @@ export const SURVEY_STEPS: SurveyStep[] = [
   {
     key: 'intentAfter',
     kind: 'intent',
-    title: 'Si un appartement dans cette résidence vous était proposé, seriez-vous intéressé(e) ?',
+    title: 'Si un logement dans cette résidence vous était proposé, seriez-vous intéressé(e) ?',
     hint: 'Notez à nouveau votre intention, de 1 (pas du tout) à 5 (très intéressé(e)).',
   },
   {
@@ -330,6 +360,7 @@ export const BUDGET_OPTIONS: { value: string; xof: string; eur: string }[] = [
   { value: '35_50M', xof: '35 à 50 M FCFA', eur: '53 000 à 76 000 €' },
   { value: '50_75M', xof: '50 à 75 M FCFA', eur: '76 000 à 114 000 €' },
   { value: 'GT_75M', xof: 'Plus de 75 M FCFA', eur: 'Plus de 114 000 €' },
+  { value: 'UNDEFINED', xof: 'Je n’ai pas encore défini mon budget', eur: 'Je n’ai pas encore défini mon budget' },
 ];
 
 export function initialAnswers(): SurveyAnswers {
@@ -342,6 +373,9 @@ export function initialAnswers(): SurveyAnswers {
     budget: '',
     budgetCurrency: 'XOF',
     size: '',
+    acquisitionHorizon: '',
+    livingArea: '',
+    financingMode: '',
     decisionMakers: [],
     blockers: [],
     reassurances: [],

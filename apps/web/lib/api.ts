@@ -1003,6 +1003,9 @@ export interface AdminSurveyEntry {
   budget: string;
   budgetCurrency: string;
   size: string;
+  acquisitionHorizon: string | null;
+  livingArea: string | null;
+  financingMode: string | null;
   decisionMakers: string[];
   blockers: string[];
   reassurances: string[];

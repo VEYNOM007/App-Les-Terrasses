@@ -1,4 +1,8 @@
-import { BLOCKER_VALUES, BUDGET_VALUES, PREFERENCE_VALUES, PROJECT_GOAL_VALUES, REASSURANCE_VALUES, SIZE_VALUES, TOP_ATOUTS_VALUES, labelFor } from './survey.constants';
+import {
+  ACQUISITION_HORIZON_LABELS, BLOCKER_VALUES, BUDGET_VALUES, FINANCING_MODE_LABELS,
+  LIVING_AREA_LABELS, PREFERENCE_VALUES, PROJECT_GOAL_VALUES, REASSURANCE_VALUES,
+  SIZE_VALUES, TOP_ATOUTS_VALUES, labelFor,
+} from './survey.constants';
 
 export interface SurveyCsvContact {
   email: string | null;
@@ -17,6 +21,9 @@ export interface SurveyCsvRow {
   budget: string;
   budgetCurrency: string;
   size: string;
+  acquisitionHorizon: string | null;
+  livingArea: string | null;
+  financingMode: string | null;
   decisionMakers: string[];
   blockers: string[];
   reassurances: string[];
@@ -72,6 +79,9 @@ const HEADERS = [
   'Budget',
   'Devise',
   'Taille',
+  'Horizon d’acquisition',
+  'Superficie habitable',
+  'Mode de financement',
   'Décision',
   'Précision décision (Autre)',
   'Freins',
@@ -120,6 +130,9 @@ export function toCsv(rows: SurveyCsvRow[]): string {
         labelFor('budget', row.budget),
         labelFor('budgetCurrency', row.budgetCurrency),
         labelFor('size', row.size),
+        closedLabel('acquisitionHorizon', Object.keys(ACQUISITION_HORIZON_LABELS), row.acquisitionHorizon),
+        closedLabel('livingArea', Object.keys(LIVING_AREA_LABELS), row.livingArea),
+        closedLabel('financingMode', Object.keys(FINANCING_MODE_LABELS), row.financingMode),
         labels('decisionMakers', row.decisionMakers),
         neutralizeFormula(getOtherText(row, 'decision')) ?? '',
         labels('blockers', row.blockers),
@@ -160,6 +173,7 @@ export function toContactsCsv(rows: SurveyCsvContact[]): string {
 }
 
 type ArchitectRow = Pick<SurveyCsvRow, 'source' | 'residence' | 'projectGoal' | 'preference'
+  | 'acquisitionHorizon' | 'livingArea' | 'financingMode'
   | 'budget' | 'size' | 'blockers' | 'reassurances' | 'topAtouts' | 'intentBefore' | 'intentAfter'>;
 
 const MARKETING_SOURCES = new Set([
@@ -180,6 +194,9 @@ export function toArchitectCsv(rows: ArchitectRow[]): string {
     ['Résidence', (row) => [residenceRegion(row.residence)]],
     ['Motivation', (row) => [closedLabel('projectGoal', PROJECT_GOAL_VALUES, row.projectGoal)]],
     ['Typologie', (row) => [closedLabel('size', SIZE_VALUES, row.size)]],
+    ['Horizon d’acquisition', (row) => [closedLabel('acquisitionHorizon', Object.keys(ACQUISITION_HORIZON_LABELS), row.acquisitionHorizon)]],
+    ['Superficie habitable', (row) => [closedLabel('livingArea', Object.keys(LIVING_AREA_LABELS), row.livingArea)]],
+    ['Mode de financement', (row) => [closedLabel('financingMode', Object.keys(FINANCING_MODE_LABELS), row.financingMode)]],
     ['Budget', (row) => [closedLabel('budget', BUDGET_VALUES, row.budget)]],
     ['Préférence', (row) => [closedLabel('preference', PREFERENCE_VALUES, row.preference)]],
     ['Freins', (row) => row.blockers.map((value) => closedLabel('blockers', BLOCKER_VALUES, value))],
@@ -205,8 +222,8 @@ export function toArchitectCsv(rows: ArchitectRow[]): string {
   return csvDocument(lines);
 }
 
-function closedLabel(field: string, allowed: readonly string[], value: string): string {
-  return allowed.includes(value) ? labelFor(field, value) : '';
+function closedLabel(field: string, allowed: readonly string[], value: string | null): string {
+  return value !== null && allowed.includes(value) ? labelFor(field, value) : '';
 }
 
 function intentLabel(value: number | null): string[] {

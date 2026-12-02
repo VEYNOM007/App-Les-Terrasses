@@ -24,6 +24,10 @@ ENV NEXT_PUBLIC_SURVEY_FUNNEL_ENABLED=$NEXT_PUBLIC_SURVEY_FUNNEL_ENABLED
 COPY apps/web/ apps/web/
 RUN pnpm --filter web build
 
+# COPY conserve les modes du contexte Linux, y compris ceux d'un checkout privé.
+RUN find apps/web/public apps/web/.next/static -type d -exec chmod 0755 {} + \
+  && find apps/web/public apps/web/.next/static -type f -exec chmod 0644 {} +
+
 FROM node:22-alpine AS runner
 RUN apk upgrade --no-cache libcrypto3 libssl3 zlib \
   && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
@@ -35,8 +39,8 @@ ENV HOSTNAME=0.0.0.0
 WORKDIR /app
 # Serveur standalone + dépendances minimales générés par Next.js
 COPY --from=build /app/apps/web/.next/standalone ./
-COPY --from=build /app/apps/web/.next/static ./apps/web/.next/static
-COPY --from=build /app/apps/web/public ./apps/web/public
+COPY --from=build --chown=0:0 /app/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build --chown=0:0 /app/apps/web/public ./apps/web/public
 
 USER node
 EXPOSE 3000

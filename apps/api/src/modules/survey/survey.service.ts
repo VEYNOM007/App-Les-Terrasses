@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service';
-import { CreateSurveyDto } from './dto/create-survey.dto';
+import type { Prisma } from '@prisma/client';
+import { ALLOWED_OTHER_ANSWERS_KEYS, CreateSurveyDto } from './dto/create-survey.dto';
+import type { ListSurveyQueryDto } from './dto/list-survey-query.dto';
 import { sanitizeSource, SURVEY_CONSENT_VERSION } from './survey.constants';
 
 @Injectable()
@@ -28,14 +30,12 @@ export class SurveyService {
         return cleaned.slice(0, 200);
       };
 
-      const allowedOtherKeys = new Set(['freins', 'decision', 'reassurances']);
-
       let otherAnswers: Record<string, string> | undefined;
       if (dto.otherAnswers && typeof dto.otherAnswers === 'object') {
         const cleaned: Record<string, string> = {};
         for (const [key, value] of Object.entries(dto.otherAnswers)) {
-          if (Object.keys(cleaned).length >= 3) break;
-          if (!allowedOtherKeys.has(key)) continue;
+          if (!ALLOWED_OTHER_ANSWERS_KEYS.has(key)) continue;
+          if (key === 'residence' && !['EUROPE_AUTRE', 'AUTRE'].includes(dto.residence)) continue;
           const text = sanitizeText(value);
           if (!text) continue;
           if (key === 'freins') {
@@ -94,19 +94,56 @@ export class SurveyService {
     });
   }
 
-  list(source?: string) {
-    const normalized = source ? sanitizeSource(source) : null;
+  private sourceFilter({ source, withoutSource }: ListSurveyQueryDto): Prisma.SurveyResponseWhereInput {
+    if (withoutSource === 'true') return { OR: [{ source: null }, { source: '' }] };
+    if (!source) return {};
+    const normalized = sanitizeSource(source);
+    return normalized ? { source: normalized } : { id: { in: [] } };
+  }
 
-    return this.prisma.surveyResponse.findMany({
-      where: source
-        ? { source: normalized ?? '__source_invalide__' }
-        : undefined,
+  async list(query: ListSurveyQueryDto) {
+    const rows = await this.prisma.surveyResponse.findMany({
+      where: this.sourceFilter(query),
       orderBy: { createdAt: 'desc' },
       include: {
         contact: {
           select: { email: true, whatsapp: true, consent: true },
         },
       },
+    });
+    return rows.map(({ contact, ...row }) => ({
+      ...row,
+      contact: contact?.consent ? contact : null,
+    }));
+  }
+
+  listForCsv(query: ListSurveyQueryDto) {
+    return this.prisma.surveyResponse.findMany({
+      where: this.sourceFilter(query),
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  listForArchitect() {
+    return this.prisma.surveyResponse.findMany({
+      select: {
+        residence: true, source: true, projectGoal: true, preference: true,
+        budget: true, size: true, blockers: true, reassurances: true,
+        topAtouts: true, intentBefore: true, intentAfter: true,
+      },
+    });
+  }
+
+  listContacts(query: ListSurveyQueryDto) {
+    return this.prisma.surveyContact.findMany({
+      where: {
+        response: this.sourceFilter(query),
+        consent: true,
+        consentAt: { not: null },
+        OR: [{ email: { not: null } }, { whatsapp: { not: null } }],
+      },
+      select: { email: true, whatsapp: true, consentAt: true, consentVersion: true },
+      orderBy: { consentAt: 'desc' },
     });
   }
 }

@@ -199,13 +199,11 @@ export default function AvisPage() {
               Les Terrasses : donnez votre avis
             </h1>
             <p className="mt-5 text-base leading-relaxed text-muted">
-              Projet à l&apos;étude, sans engagement ni paiement. ≈ 3 min,
-              anonyme.
+              Projet à l&apos;étude, sans engagement ni paiement.
             </p>
             <p className="mt-4 text-sm leading-relaxed text-muted">
-              Vos réponses nous aident à décider ce qui sera construit, à quel
-              prix et pour qui. Le contact est facultatif : sans lui, le
-              questionnaire reste totalement anonyme.
+              Vos réponses servent à comprendre la demande et à adapter le projet.
+              Vous pouvez participer sans laisser vos coordonnées.
             </p>
 
             <ul className="mt-7 space-y-3 text-sm text-ink/80">
@@ -216,7 +214,7 @@ export default function AvisPage() {
                 <Check className="h-4 w-4 text-lagoon" /> Aucune vente, aucun paiement
               </li>
               <li className="flex items-center gap-2.5">
-                <Check className="h-4 w-4 text-lagoon" /> Les inscrits seront prévenus en priorité
+                <Check className="h-4 w-4 text-lagoon" /> Contact facultatif pour être informé du lancement
               </li>
             </ul>
 
@@ -232,8 +230,8 @@ export default function AvisPage() {
             </button>
 
             <p className="mt-4 text-xs text-muted">
-              En continuant, vous acceptez que vos réponses soient utilisées de
-              façon agrégée pour l&apos;étude.{' '}
+              Les réponses sont conservées pendant l&apos;étude. Vous pouvez exercer vos droits
+              en écrivant à immo.les.terrasses@gmail.com.{' '}
               <a href="/confidentialite" className="underline underline-offset-4 hover:text-ink">
                 En savoir plus
               </a>
@@ -634,8 +632,8 @@ export default function AvisPage() {
 
                     <p className="flex items-start gap-2 text-xs text-muted">
                       <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-lagoon" />
-                      Sans contact renseigné, vos réponses sont anonymes. Le
-                      contact est stocké séparément des réponses.
+                      Vous pouvez envoyer vos réponses sans cocher cette case.
+                      Vos coordonnées sont enregistrées uniquement si vous donnez votre accord.
                     </p>
                   </div>
                 )}

@@ -92,15 +92,16 @@ describe('CreateSurveyDto — otherAnswers', () => {
   });
 
   it('refuse une clé non autorisée', async () => {
-    const errors = await errorsFor({ otherAnswers: { residence: 'test' } });
+    const errors = await errorsFor({ otherAnswers: { inconnu: 'test' } });
     expect(errors.some((e) => e.property === 'otherAnswers')).toBe(true);
   });
 
-  it('refuse plus de 3 clés', async () => {
+  it('accepte les quatre précisions, dont la résidence', async () => {
     const errors = await errorsFor({
+      residence: 'EUROPE_AUTRE',
       otherAnswers: { freins: 'a', decision: 'b', reassurances: 'c', residence: 'd' },
     });
-    expect(errors.some((e) => e.property === 'otherAnswers')).toBe(true);
+    expect(errors).toHaveLength(0);
   });
 
   it('refuse une valeur > 200 caractères', async () => {

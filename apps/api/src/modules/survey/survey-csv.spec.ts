@@ -1,5 +1,5 @@
 import { sanitizeSource } from './survey.constants';
-import { csvCell, toCsv, type SurveyCsvRow } from './survey-csv';
+import { csvCell, toArchitectCsv, toContactsCsv, toCsv, type SurveyCsvRow } from './survey-csv';
 
 const ROW: SurveyCsvRow = {
   createdAt: new Date('2026-10-28T12:00:00.000Z'),
@@ -20,7 +20,6 @@ const ROW: SurveyCsvRow = {
   intentAfter: 5,
   topAtouts: ['securite', 'parc', 'mer'],
   remainingBlockers: null,
-  contact: { email: 'vous@exemple.com', whatsapp: null, consent: true },
 };
 
 describe('csvCell', () => {
@@ -34,6 +33,22 @@ describe('csvCell', () => {
     expect(csvCell('a;b')).toBe('"a;b"');
     expect(csvCell('a"b')).toBe('"a""b"');
     expect(csvCell('a\nb')).toBe('"a\nb"');
+  });
+});
+
+describe('toArchitectCsv', () => {
+  it('publie des effectifs agrégés et omet les groupes rares, les textes et les sources inconnues brutes', () => {
+    const rows = [
+      ...Array.from({ length: 6 }, () => ({ ...ROW, source: 'instagram-bio' })),
+      ...Array.from({ length: 5 }, () => ({ ...ROW, residence: 'FRANCE', source: null })),
+      { ...ROW, residence: 'AUTRE', source: 'source-identifiante', whyText: 'contact@example.invalid' },
+    ];
+    const csv = toArchitectCsv(rows);
+    expect(csv).toContain('Résidence;Togo;6');
+    expect(csv).toContain('Résidence;Europe;5');
+    expect(csv).toContain('Source;Sans source;5');
+    expect(csv).not.toMatch(/Autres régions|source-identifiante|example\.invalid|2026-10-28/);
+    expect(toArchitectCsv(rows.slice(0, 4))).toBe('\uFEFFDimension;Modalité;Effectif\r\n');
   });
 });
 
@@ -55,13 +70,14 @@ describe('toCsv', () => {
   it('échappe les textes libres et sépare les réponses', () => {
     const csv = toCsv([ROW]);
     expect(csv).toContain('"Le calme ; la sécurité"');
-    expect(csv).toContain('vous@exemple.com');
+    expect(csv).not.toContain('E-mail');
     expect(csv.trim().split('\r\n')).toHaveLength(2);
   });
 
-  it('gère une réponse sans contact', () => {
-    const csv = toCsv([{ ...ROW, contact: null }]);
-    expect(csv).toContain('Non\r\n');
+  it('exporte la précision de résidence et laisse la colonne vide pour une ancienne réponse', () => {
+    expect(toCsv([ROW])).toContain(';Lomé;;');
+    const csv = toCsv([{ ...ROW, otherAnswers: { residence: 'Ville fictive' } }]);
+    expect(csv).toContain(';Lomé;Ville fictive;');
   });
 
   it('neutralise whyText commençant par =', () => {
@@ -80,12 +96,12 @@ describe('toCsv', () => {
   });
 
   it('neutralise email commençant par =', () => {
-    const csv = toCsv([{ ...ROW, contact: { email: '=test@test.com', whatsapp: null, consent: true } }]);
+    const csv = toContactsCsv([{ email: '=test@test.com', whatsapp: null, consentAt: ROW.createdAt, consentVersion: 'test' }]);
     expect(csv).toContain("'=test@test.com");
   });
 
   it('neutralise whatsapp commençant par +', () => {
-    const csv = toCsv([{ ...ROW, contact: { email: null, whatsapp: '+22812345678', consent: true } }]);
+    const csv = toContactsCsv([{ email: null, whatsapp: '+22812345678', consentAt: ROW.createdAt, consentVersion: 'test' }]);
     expect(csv).toContain("'+22812345678");
   });
 

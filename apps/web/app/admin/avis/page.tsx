@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import {
   AdminSurveyEntry,
+  SURVEY_WITHOUT_SOURCE,
   adminSurveyExportUrl,
   fetchAdminSurveys,
 } from '../../../lib/api';
@@ -107,11 +108,11 @@ export default function AdminAvisPage() {
     [entries],
   );
 
-  const hasNoSource = useMemo(() => entries.some((entry) => entry.source === null), [entries]);
+  const hasNoSource = useMemo(() => entries.some((entry) => !entry.source), [entries]);
 
   const filtered = useMemo(() => {
     if (source === 'ALL') return entries;
-    if (source === '__none__') return entries.filter((entry) => entry.source === null);
+    if (source === SURVEY_WITHOUT_SOURCE) return entries.filter((entry) => !entry.source);
     return entries.filter((entry) => entry.source === source);
   }, [entries, source]);
 
@@ -133,9 +134,7 @@ export default function AdminAvisPage() {
     };
   }, [entries, sources]);
 
-  const exportHref = adminSurveyExportUrl(
-    source === 'ALL' || source === '__none__' ? undefined : source,
-  );
+  const exportSource = source === 'ALL' ? undefined : source;
 
   return (
     <main className="min-h-screen bg-ink text-paper">
@@ -150,9 +149,7 @@ export default function AdminAvisPage() {
               Réponses au questionnaire
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-paper/60">
-              Les réponses sont anonymes. Le contact est facultatif et stocké
-              séparément ; il n&apos;apparaît ici qu&apos;avec le consentement
-              du répondant.
+              Les coordonnées sont facultatives et affichées avec le consentement du répondant.
             </p>
           </div>
 
@@ -164,13 +161,20 @@ export default function AdminAvisPage() {
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               Actualiser
             </button>
-            <a
-              href={exportHref}
-              className="inline-flex items-center gap-2 rounded-lg border border-laterite/40 bg-laterite/15 px-3 py-2.5 text-xs font-medium text-laterite-light transition-colors hover:bg-laterite/25"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Export CSV
-            </a>
+            {([
+              ['architect', 'Export étude de marché — Architecte'],
+              ['contacts', 'Export contacts volontaires'],
+              ['internal', 'CSV interne des réponses'],
+            ] as const).map(([kind, label]) => (
+              <a
+                key={kind}
+                href={adminSurveyExportUrl(kind, exportSource)}
+                className="inline-flex items-center gap-2 rounded-lg border border-laterite/40 bg-laterite/15 px-3 py-2.5 text-xs font-medium text-laterite-light transition-colors hover:bg-laterite/25"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {label}
+              </a>
+            ))}
           </div>
         </div>
 
@@ -267,7 +271,7 @@ export default function AdminAvisPage() {
                   {value}
                 </option>
               ))}
-              {hasNoSource && <option value="__none__">Sans source</option>}
+              {hasNoSource && <option value={SURVEY_WITHOUT_SOURCE}>Sans source</option>}
             </select>
           </div>
           <p className="text-xs text-paper/40">
@@ -320,7 +324,7 @@ export default function AdminAvisPage() {
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span className="font-mono text-paper/45">{formatDate(entry.createdAt)}</span>
                       <span className="rounded border border-paper/20 bg-paper/5 px-2 py-0.5 text-paper/60">
-                        {entry.source ?? 'direct'}
+                        {entry.source || 'direct'}
                       </span>
                       <span className="text-paper/80">
                         {answerLabel('residence', entry.residence)}
@@ -424,7 +428,7 @@ export default function AdminAvisPage() {
                           <dl className="mt-1 space-y-1">
                             {Object.entries(entry.otherAnswers).map(([key, value]) => (
                               <div key={key} className="flex gap-2">
-                                <dt className="text-paper/50">{key}</dt>
+                                <dt className="text-paper/50">{key === 'residence' ? 'Précision de résidence' : key}</dt>
                                 <dd className="whitespace-pre-wrap text-paper/85">{value}</dd>
                               </div>
                             ))}

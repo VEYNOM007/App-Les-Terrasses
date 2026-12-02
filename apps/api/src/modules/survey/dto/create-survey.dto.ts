@@ -18,7 +18,7 @@ import {
   ValidatorConstraintInterface,
 } from 'class-validator';
 
-const ALLOWED_OTHER_ANSWERS_KEYS = new Set(['decision', 'freins', 'reassurances']);
+export const ALLOWED_OTHER_ANSWERS_KEYS = new Set(['decision', 'freins', 'reassurances', 'residence']);
 
 @ValidatorConstraint({ name: 'OtherAnswersConstraint', async: false })
 export class OtherAnswersConstraint implements ValidatorConstraintInterface {
@@ -27,7 +27,7 @@ export class OtherAnswersConstraint implements ValidatorConstraintInterface {
     if (typeof value !== 'object' || Array.isArray(value)) return false;
     const obj = value as Record<string, unknown>;
     const keys = Object.keys(obj);
-    if (keys.length > 3) return false;
+    if (keys.length > ALLOWED_OTHER_ANSWERS_KEYS.size) return false;
     for (const key of keys) {
       if (!ALLOWED_OTHER_ANSWERS_KEYS.has(key)) return false;
       const v = obj[key];
@@ -38,7 +38,7 @@ export class OtherAnswersConstraint implements ValidatorConstraintInterface {
   }
 
   defaultMessage(): string {
-    return 'otherAnswers doit contenir au maximum 3 clés parmi decision, freins, reassurances et des valeurs textuelles de 200 caractères maximum.';
+    return 'otherAnswers accepte les clés decision, freins, reassurances et residence, avec des textes de 200 caractères maximum.';
   }
 }
 import {

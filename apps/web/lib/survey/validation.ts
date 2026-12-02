@@ -60,10 +60,7 @@ export function contactError(answers: SurveyAnswers): string | null {
   const email = answers.contactEmail.trim();
   const whatsapp = answers.contactWhatsapp.trim();
 
-  if (email.length === 0 && whatsapp.length === 0) return null;
-  if (!answers.consent) {
-    return 'Cochez la case de consentement pour être recontacté.';
-  }
+  if (!answers.consent) return null;
   if (email.length > 0 && !isEmail(email)) {
     return 'Vérifiez votre adresse e-mail.';
   }
@@ -126,7 +123,7 @@ function trimmedOrNull(value: string): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-const ALLOWED_OTHER_KEYS = new Set(['freins', 'decision', 'reassurances']);
+const ALLOWED_OTHER_KEYS = new Set(['freins', 'decision', 'reassurances', 'residence']);
 
 export function buildSubmission(
   answers: SurveyAnswers,
@@ -134,7 +131,7 @@ export function buildSubmission(
 ): SurveySubmission {
   const email = answers.contactEmail.trim().toLowerCase();
   const whatsapp = answers.contactWhatsapp.trim();
-  const hasContact = email.length > 0 || whatsapp.length > 0;
+  const hasContact = answers.consent && (email.length > 0 || whatsapp.length > 0);
 
   const otherAnswers: Record<string, string> = {};
   if (answers.otherAnswers && typeof answers.otherAnswers === 'object') {
@@ -146,6 +143,7 @@ export function buildSubmission(
         .trim()
         .slice(0, 200);
       if (cleaned.length === 0) continue;
+      if (key === 'residence' && !['EUROPE_AUTRE', 'AUTRE'].includes(answers.residence)) continue;
       // Ignore if "Autre" not checked in the corresponding question
       if (key === 'freins' && !answers.blockers.includes('AUTRE')) continue;
       if (key === 'decision' && !answers.decisionMakers.includes('AUTRE')) continue;

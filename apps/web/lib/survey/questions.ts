@@ -320,7 +320,7 @@ export const SURVEY_STEPS: SurveyStep[] = [
     key: 'contact',
     kind: 'contact',
     title: 'Comment vous prévenir du lancement ?',
-    hint: 'Facultatif. E-mail ou WhatsApp, au choix. Sans contact, vos réponses restent anonymes.',
+    hint: 'Facultatif. E-mail ou WhatsApp, au choix, uniquement si vous souhaitez être informé du lancement.',
   },
 ];
 

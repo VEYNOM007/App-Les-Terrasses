@@ -96,9 +96,11 @@ describe('contact facultatif et consentement', () => {
     expect(contactError(initialAnswers())).toBeNull();
   });
 
-  it('refuse un contact sans consentement', () => {
+  it('autorise la participation et omet le contact sans consentement', () => {
     const answers = completeAnswers({ contactEmail: 'vous@exemple.com' });
-    expect(contactError(answers)).toMatch(/consentement/i);
+    expect(answers.consent).toBe(false);
+    expect(contactError(answers)).toBeNull();
+    expect(buildSubmission(answers, null).contact).toBeNull();
   });
 
   it('accepte un contact valide avec consentement', () => {

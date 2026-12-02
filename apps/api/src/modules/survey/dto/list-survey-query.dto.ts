@@ -1,4 +1,4 @@
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class ListSurveyQueryDto {
   /** Filtre exact sur la source d'acquisition (?src=). */
@@ -6,4 +6,8 @@ export class ListSurveyQueryDto {
   @IsString()
   @MaxLength(64)
   source?: string;
+
+  @IsOptional()
+  @IsIn(['true'])
+  withoutSource?: 'true';
 }

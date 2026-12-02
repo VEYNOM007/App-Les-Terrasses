@@ -1020,9 +1020,18 @@ export function fetchAdminSurveys(): Promise<AdminSurveyEntry[]> {
   return apiFetch<AdminSurveyEntry[]>('/v1/admin/surveys');
 }
 
-/** URL de l'export CSV, filtrée par source si fournie. */
-export function adminSurveyExportUrl(source?: string): string {
-  const query = source ? `?source=${encodeURIComponent(source)}` : '';
-  return `${API_BASE_URL}/v1/admin/surveys/export.csv${query}`;
+export const SURVEY_WITHOUT_SOURCE = 'WITHOUT_SOURCE';
+
+export function adminSurveyExportUrl(
+  kind: 'internal' | 'architect' | 'contacts',
+  source?: string,
+): string {
+  const filename = { internal: 'export.csv', architect: 'export-architecte.csv', contacts: 'export-contacts.csv' }[kind];
+  const query = kind === 'architect' || !source
+    ? ''
+    : source === SURVEY_WITHOUT_SOURCE
+      ? '?withoutSource=true'
+      : `?source=${encodeURIComponent(source)}`;
+  return `${API_BASE_URL}/v1/admin/surveys/${filename}${query}`;
 }
 

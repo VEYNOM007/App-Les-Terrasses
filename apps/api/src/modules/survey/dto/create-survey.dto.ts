@@ -9,6 +9,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   MaxLength,
   Validate,
@@ -76,6 +77,14 @@ export class SurveyContactDto {
 }
 
 export class CreateSurveyDto {
+  @IsOptional()
+  @IsUUID('4')
+  submissionKey?: string;
+
+  @IsOptional()
+  @IsUUID('4')
+  funnelVisitId?: string;
+
   @IsOptional()
   @IsString()
   @MaxLength(64)

@@ -5,6 +5,11 @@
  * enregistrer une réponse hors référentiel, même en contournant l'interface.
  */
 
+export const MARKETING_SOURCES = new Set([
+  'instagram-bio', 'instagram-story', 'carrousel-instagram', 'facebook-groupe',
+  'whatsapp', 'tiktok', 'youtube', 'ambassade', 'pub-instagram',
+]);
+
 export const RESIDENCE_VALUES = [
   'LOME',
   'TOGO_AUTRE',

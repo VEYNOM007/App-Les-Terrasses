@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -27,6 +27,7 @@ import {
   isStepComplete,
   stepErrorMessage,
 } from '../../lib/survey/validation';
+import { getStudyVisit, trackStudyVisit } from '../../lib/survey/funnel';
 import { readSourceCookie } from '../../lib/survey/source';
 import { submitSurvey } from '../../lib/api';
 
@@ -65,6 +66,8 @@ export default function AvisPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(false);
+  const visit = useRef<ReturnType<typeof getStudyVisit>>(undefined);
+  const submissionKey = useRef<string | undefined>(undefined);
 
   const steps = SURVEY_STEPS;
   const step = steps[stepIndex];
@@ -150,7 +153,12 @@ export default function AvisPage() {
     setSubmitting(true);
     setSubmitError(false);
     try {
-      await submitSurvey(buildSubmission(answers, readSourceCookie()));
+      submissionKey.current ??= visit.current?.submissionKey ?? globalThis.crypto?.randomUUID?.();
+      await submitSurvey({
+        ...buildSubmission(answers, readSourceCookie()),
+        submissionKey: submissionKey.current,
+        funnelVisitId: visit.current?.id,
+      });
       setPhase('done');
     } catch (cause) {
       console.warn('[avis] envoi impossible :', cause);
@@ -230,6 +238,8 @@ export default function AvisPage() {
 
             <button
               onClick={() => {
+                visit.current ??= getStudyVisit();
+                if (visit.current) trackStudyVisit(visit.current, 'START', readSourceCookie());
                 setPhase('form');
                 setStepIndex(0);
                 setError(null);

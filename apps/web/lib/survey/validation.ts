@@ -7,6 +7,8 @@ export interface SurveyContactPayload {
 }
 
 export interface SurveySubmission {
+  submissionKey?: string;
+  funnelVisitId?: string;
   source: string | null;
   residence: string;
   togoLink: string;

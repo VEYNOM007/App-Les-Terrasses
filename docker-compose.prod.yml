@@ -96,6 +96,7 @@ services:
       COOKIE_DOMAIN: ${COOKIE_DOMAIN:?COOKIE_DOMAIN requis en prod (.domaine-racine)}
       # true (défaut) : l'API refuse réservations et paiements.
       MARKET_STUDY_MODE: ${MARKET_STUDY_MODE:-true}
+      SURVEY_FUNNEL_ENABLED: ${SURVEY_FUNNEL_ENABLED:-false}
     volumes:
       - prod-uploads:/app/deploy/uploads
     depends_on:
@@ -111,6 +112,7 @@ services:
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?NEXT_PUBLIC_API_URL requis en prod}
         NEXT_PUBLIC_MARKET_STUDY_MODE: ${NEXT_PUBLIC_MARKET_STUDY_MODE:-true}
+        NEXT_PUBLIC_SURVEY_FUNNEL_ENABLED: ${NEXT_PUBLIC_SURVEY_FUNNEL_ENABLED:-false}
     container_name: residence-catalog-prod-web
     restart: unless-stopped
     init: true

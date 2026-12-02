@@ -1,15 +1,31 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { ALLOWED_OTHER_ANSWERS_KEYS, CreateSurveyDto } from './dto/create-survey.dto';
 import type { ListSurveyQueryDto } from './dto/list-survey-query.dto';
 import { sanitizeSource, SURVEY_CONSENT_VERSION } from './survey.constants';
+import { funnelEnabled, recordFunnelStep } from './survey-funnel';
 
 @Injectable()
 export class SurveyService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreateSurveyDto): Promise<{ id: string }> {
+    try {
+      return await this.createOnce(dto);
+    } catch (error) {
+      if (!dto.submissionKey || !(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') {
+        throw error;
+      }
+      const existing = await this.prisma.surveyResponse.findUnique({
+        where: { submissionKey: dto.submissionKey }, select: { id: true },
+      });
+      if (!existing) throw error;
+      return existing;
+    }
+  }
+
+  private async createOnce(dto: CreateSurveyDto): Promise<{ id: string }> {
     if (dto.blockers.includes('AUCUN') && dto.blockers.length > 1) {
       throw new BadRequestException('Aucun frein particulier doit être sélectionné seul.');
     }
@@ -61,6 +77,7 @@ export class SurveyService {
       const response = await tx.surveyResponse.create({
         data: {
           source: sanitizeSource(dto.source),
+          submissionKey: dto.submissionKey,
           residence: dto.residence,
           togoLink: dto.togoLink,
           projectGoal: dto.projectGoal,
@@ -97,6 +114,10 @@ export class SurveyService {
         });
       }
 
+      if (dto.funnelVisitId && funnelEnabled()) {
+        await recordFunnelStep(tx, dto.funnelVisitId, dto.source, hasContact ? 'CONTACT' : 'SUBMIT');
+      }
+
       return { id: response.id };
     });
   }
@@ -118,7 +139,7 @@ export class SurveyService {
         },
       },
     });
-    return rows.map(({ contact, ...row }) => ({
+    return rows.map(({ contact, submissionKey: _submissionKey, ...row }) => ({
       ...row,
       contact: contact?.consent ? contact : null,
     }));

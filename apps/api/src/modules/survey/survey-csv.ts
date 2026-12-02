@@ -1,6 +1,6 @@
 import {
   ACQUISITION_HORIZON_LABELS, BLOCKER_VALUES, BUDGET_VALUES, FINANCING_MODE_LABELS,
-  LIVING_AREA_LABELS, PREFERENCE_VALUES, PROJECT_GOAL_VALUES, REASSURANCE_VALUES,
+  LIVING_AREA_LABELS, MARKETING_SOURCES, PREFERENCE_VALUES, PROJECT_GOAL_VALUES, REASSURANCE_VALUES,
   SIZE_VALUES, TOP_ATOUTS_VALUES, labelFor,
 } from './survey.constants';
 
@@ -176,10 +176,6 @@ type ArchitectRow = Pick<SurveyCsvRow, 'source' | 'residence' | 'projectGoal' | 
   | 'acquisitionHorizon' | 'livingArea' | 'financingMode'
   | 'budget' | 'size' | 'blockers' | 'reassurances' | 'topAtouts' | 'intentBefore' | 'intentAfter'>;
 
-const MARKETING_SOURCES = new Set([
-  'instagram-bio', 'instagram-story', 'carrousel-instagram', 'facebook-groupe',
-  'whatsapp', 'tiktok', 'youtube', 'ambassade', 'pub-instagram',
-]);
 const MIN_GROUP_SIZE = 5;
 
 function residenceRegion(residence: string): string {

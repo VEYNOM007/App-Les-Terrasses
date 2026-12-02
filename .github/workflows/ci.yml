@@ -138,6 +138,11 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Reproduce restrictive Web asset permissions
+        run: |
+          find apps/web/public -type d -exec chmod 0700 {} +
+          find apps/web/public -type f -exec chmod 0600 {} +
+
       - name: Build Web image (apps/web/Dockerfile)
         uses: docker/build-push-action@v7
         with:
@@ -145,10 +150,15 @@ jobs:
           file: apps/web/Dockerfile
           build-args: NEXT_PUBLIC_API_URL=https://api.immo-les-terrasse.com
           push: false
-          load: false
-          outputs: type=cacheonly
+          load: true
+          tags: residence-web:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Check Web image assets and HTTP responses
+        run: |
+          docker run --rm --network none --cap-drop=ALL --security-opt no-new-privileges -i \
+            residence-web:ci node --input-type=module - < scripts/check-web-image.mjs
 
   # Non-régression responsivité : aucune page publique ne doit déborder
   # horizontalement (scrollWidth == innerWidth). Tourne contre le build de

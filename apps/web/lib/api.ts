@@ -1023,6 +1023,32 @@ export function fetchAdminSurveys(): Promise<AdminSurveyEntry[]> {
   return apiFetch<AdminSurveyEntry[]>('/v1/admin/surveys');
 }
 
+export interface SurveyFunnelRow {
+  date: string;
+  source: string | null;
+  visits: number;
+  opened: number;
+  started: number;
+  submitted: number;
+  contacts: number;
+  conversionRate: number;
+  abandonmentRate: number | null;
+}
+
+export interface SurveyDateRange {
+  from: string;
+  to: string;
+}
+
+export function fetchSurveyFunnel(period: SurveyDateRange, signal?: AbortSignal) {
+  const query = new URLSearchParams({ from: period.from, to: period.to });
+  return apiFetch<SurveyDateRange & {
+    dateBasis: 'visit_utc';
+    enabled: boolean;
+    rows: SurveyFunnelRow[];
+  }>(`/v1/admin/surveys/funnel?${query}`, { signal });
+}
+
 export const SURVEY_WITHOUT_SOURCE = 'WITHOUT_SOURCE';
 
 export function adminSurveyExportUrl(

@@ -108,6 +108,7 @@ export async function getFunnelStats(db: Prisma.TransactionClient, query: Survey
     from: from.toISOString().slice(0, 10),
     to: to.toISOString().slice(0, 10),
     dateBasis: 'visit_utc',
+    enabled: funnelEnabled(),
     rows: rows.map((row) => ({
       ...row,
       conversionRate: row.submitted / row.visits,

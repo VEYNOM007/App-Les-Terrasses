@@ -200,6 +200,7 @@ describe('Questionnaire et exports avec PostgreSQL', () => {
       const stats = await http.get(statsPath + query).auth(admin, { type: 'bearer' }).expect(200);
       expect(stats.headers['cache-control']).toBe('no-store');
       expect(stats.body.dateBasis).toBe('visit_utc');
+      expect(stats.body.enabled).toBe(true);
       expect(stats.body.rows).toHaveLength(11);
       expect(stats.body.rows).toEqual(expect.arrayContaining(sources.map((source, index) => ({
         date: '2026-12-01', source, visits: index === 0 ? 2 : 1, opened: index === 0 ? 2 : 1,
@@ -210,6 +211,10 @@ describe('Questionnaire et exports avec PostgreSQL', () => {
         date: '2026-12-01', source: null, visits: 1, opened: 0, started: 0, submitted: 0,
         contacts: 0, conversionRate: 0, abandonmentRate: null,
       });
+      process.env.SURVEY_FUNNEL_ENABLED = 'false';
+      const disabled = await http.get(statsPath + query).auth(admin, { type: 'bearer' }).expect(200);
+      expect(disabled.body.enabled).toBe(false);
+      expect(disabled.body.rows).toEqual(stats.body.rows);
       expect(stats.text).toContain('"source":"other"');
       expect(stats.text).not.toMatch(/example\.invalid|submissionKey|visitId/);
       expect(await prisma.surveyFunnelVisit.findUniqueOrThrow({ where: { id: otherId } })).toMatchObject({ source: 'other' });

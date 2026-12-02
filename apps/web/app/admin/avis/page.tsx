@@ -18,9 +18,9 @@ import {
   fetchAdminSurveys,
 } from '../../../lib/api';
 import { answerLabel, budgetLabel } from '../../../lib/survey/labels';
-import { computeIntentStats, rankAtouts } from '../../../lib/survey/intent-stats';
 import { OPTIONAL_QUESTIONS, type OptionalQuestionKey } from '../../../lib/survey/questions';
 import { ATOUTS_LABELS } from '../../../lib/survey/atouts-labels';
+import CampaignDashboard from './CampaignDashboard';
 
 const OPTIONAL_STATS: Record<OptionalQuestionKey, string> = {
   acquisitionHorizon: 'Horizon d’acquisition',
@@ -40,41 +40,10 @@ function formatDate(iso: string): string {
   });
 }
 
-function topCount(values: string[]): { value: string; count: number } | null {
-  const counts = new Map<string, number>();
-  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
-
-  let best: { value: string; count: number } | null = null;
-  for (const [value, count] of Array.from(counts.entries())) {
-    if (!best || count > best.count) best = { value, count };
-  }
-  return best;
-}
-
-function formatAverage(value: number | null): string {
-  if (value === null) return '—';
-  return value.toFixed(2).replace('.', ',');
-}
-
-function formatDelta(value: number | null): string {
-  if (value === null) return '—';
-  const sign = value > 0 ? '+' : value < 0 ? '−' : '';
-  return `${sign}${Math.abs(value).toFixed(2).replace('.', ',')}`;
-}
-
-function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="rounded-xl border border-paper/15 bg-ink-card p-4">
-      <p className="text-[10px] uppercase tracking-wide text-paper/50">{label}</p>
-      <p className="mt-1 font-serif text-2xl font-semibold text-paper">{value}</p>
-      {hint && <p className="mt-1 text-[11px] text-paper/45">{hint}</p>}
-    </div>
-  );
-}
-
 export default function AdminAvisPage() {
   const [entries, setEntries] = useState<AdminSurveyEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [error, setError] = useState('');
   const [source, setSource] = useState('ALL');
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -98,6 +67,7 @@ export default function AdminAvisPage() {
   const reload = () => {
     setLoading(true);
     setError('');
+    setRefreshKey((previous) => previous + 1);
     return load();
   };
 
@@ -125,38 +95,6 @@ export default function AdminAvisPage() {
     return entries.filter((entry) => entry.source === source);
   }, [entries, source]);
 
-  const stats = useMemo(() => {
-    const withContact = entries.filter((entry) => entry.contact !== null).length;
-    const topResidence = topCount(entries.map((entry) => entry.residence));
-    const topBudget = topCount(
-      entries.map((entry) => entry.budget === 'UNDEFINED'
-        ? 'XOF:UNDEFINED'
-        : `${entry.budgetCurrency}:${entry.budget}`),
-    );
-
-    return {
-      total: entries.length,
-      withContact,
-      sources: sources.length,
-      topResidence,
-      topBudget,
-      intent: computeIntentStats(entries),
-      atoutRanks: rankAtouts(entries),
-    };
-  }, [entries, sources]);
-
-  const optionalStats = useMemo(() => OPTIONAL_STATS_KEYS.map((key) => {
-    const counts = new Map<string, number>();
-    for (const entry of filtered) {
-      const value = entry[key];
-      if (value) counts.set(value, (counts.get(value) ?? 0) + 1);
-    }
-    const options = OPTIONAL_QUESTIONS[key].options
-      .map(({ value, label }) => ({ label, count: counts.get(value) ?? 0 }))
-      .filter(({ count }) => count > 0);
-    return { key, options, total: options.reduce((total, { count }) => total + count, 0) };
-  }), [filtered]);
-
   const exportSource = source === 'ALL' ? undefined : source;
 
   return (
@@ -169,7 +107,7 @@ export default function AdminAvisPage() {
               Étude de marché
             </div>
             <h1 className="mt-2 font-serif text-3xl font-semibold text-paper">
-              Réponses au questionnaire
+              Pilotage marketing
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-paper/60">
               Les coordonnées sont facultatives et affichées avec le consentement du répondant.
@@ -201,82 +139,9 @@ export default function AdminAvisPage() {
           </div>
         </div>
 
-        <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard
-            label="Intention avant (moy.)"
-            value={formatAverage(stats.intent.averageBefore)}
-            hint={`${stats.intent.countBefore} note(s)`}
-          />
-          <StatCard
-            label="Intention après (moy.)"
-            value={formatAverage(stats.intent.averageAfter)}
-            hint={`${stats.intent.countAfter} note(s)`}
-          />
-          <StatCard
-            label="Écart moyen"
-            value={formatDelta(stats.intent.delta)}
-            hint="Après − avant"
-          />
-          <StatCard
-            label="Évolution"
-            value={`${stats.intent.up} ↑ · ${stats.intent.stable} = · ${stats.intent.down} ↓`}
-            hint="Hausse · stable · baisse"
-          />
-        </div>
+        <CampaignDashboard entries={entries} loading={loading} error={error} refreshKey={refreshKey} />
 
-        <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard label="Réponses" value={String(stats.total)} />
-          <StatCard
-            label="Avec contact"
-            value={String(stats.withContact)}
-            hint={stats.total > 0 ? `${Math.round((stats.withContact / stats.total) * 100)} % des réponses` : undefined}
-          />
-          <StatCard
-            label="Résidence la plus citée"
-            value={
-              stats.topResidence
-                ? answerLabel('residence', stats.topResidence.value)
-                : '—'
-            }
-            hint={stats.topResidence ? `${stats.topResidence.count} réponse(s)` : undefined}
-          />
-          <StatCard
-            label="Budget le plus cité"
-            value={
-              stats.topBudget
-                ? budgetLabel(
-                    stats.topBudget.value.split(':')[1],
-                    stats.topBudget.value.split(':')[0],
-                  )
-                : '—'
-            }
-            hint={
-              stats.topBudget
-                ? `${stats.topBudget.count} réponse(s)`
-                : undefined
-            }
-          />
-        </div>
-
-        {stats.atoutRanks.length > 0 && (
-          <div className="mt-6 rounded-xl border border-paper/15 bg-ink-card p-4">
-            <p className="text-[10px] uppercase tracking-wide text-paper/50">
-              Atouts les plus choisis
-            </p>
-            <ol className="mt-3 space-y-2">
-              {stats.atoutRanks.map((rank) => (
-                <li
-                  key={rank.key}
-                  className="flex items-center justify-between gap-3 text-xs text-paper/80"
-                >
-                  <span>{ATOUTS_LABELS[rank.key] ?? rank.key}</span>
-                  <span className="font-mono text-paper/50">{rank.count}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
-
+        <h2 className="mt-10 font-serif text-2xl">Réponses au questionnaire</h2>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <label htmlFor="source-filter" className="text-xs text-paper/50">
@@ -302,25 +167,6 @@ export default function AdminAvisPage() {
             {filtered.length > 1 ? 's' : ''}
           </p>
         </div>
-
-        {!loading && !error && (
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            {optionalStats.map(({ key, options, total }) => (
-              <div key={key} className="rounded-xl border border-paper/15 bg-ink-card p-4 text-xs">
-                <h2 className="font-medium text-paper">{OPTIONAL_STATS[key]}</h2>
-                <p className="mt-1 text-paper/60">{total} sur {filtered.length} réponses renseignées</p>
-                <ul className="mt-3 space-y-2 text-paper/80">
-                  {options.map(({ label, count }) => (
-                    <li key={label} className="flex items-start justify-between gap-3">
-                      <span>{label}</span>
-                      <span className="font-mono">{count}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        )}
 
         {loading && (
           <div className="mt-8 flex items-center gap-3 text-xs text-paper/60">

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import React from 'react';
 import { WifiOff, RefreshCw, Home } from 'lucide-react';
+import { MARKET_STUDY_MODE } from '../../lib/market-mode';
 
 // Page statique 100% server-rendered, aucun handler JS.
 // Elle est precachee par /public/sw.js pour servir de fallback hors-ligne.
@@ -22,8 +23,9 @@ export default function OfflinePage() {
           <h1 className="font-serif text-3xl font-semibold text-paper">Vous etes hors-ligne</h1>
           <p className="font-mono text-sm text-paper/70 leading-relaxed">
             Certaines pages sont deja en cache et accessibles.
-            Reconnectez-vous pour retrouver l&apos;integralite du catalogue
-            et du suivi chantier.
+            {MARKET_STUDY_MODE
+              ? 'Reconnectez-vous pour consulter les typologies à l’étude et accéder au questionnaire.'
+              : 'Reconnectez-vous pour retrouver l’intégralité du catalogue et du suivi chantier.'}
           </p>
         </div>
 
@@ -43,8 +45,9 @@ export default function OfflinePage() {
         </div>
 
         <p className="font-mono text-[11px] text-paper/45 pt-6 border-t border-paper/10">
-          Immo Les Terrasses — la reservation en ligne reste disponible
-          des que la connexion revient.
+          {MARKET_STUDY_MODE
+            ? 'Les Terrasses — Projet à l’étude'
+            : 'Immo Les Terrasses — la réservation en ligne reste disponible dès que la connexion revient.'}
         </p>
       </div>
     </main>

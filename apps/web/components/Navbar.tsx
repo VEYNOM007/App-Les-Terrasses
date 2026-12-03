@@ -9,8 +9,8 @@ import { MARKET_STUDY_MODE, SURVEY_PATH } from '../lib/market-mode';
 
 const PUBLIC_LINKS = [
   { href: '/#projet', label: 'Le projet' },
-  { href: '/catalogue', label: 'Catalogue 3D' },
-  { href: MARKET_STUDY_MODE ? SURVEY_PATH : '/#avis', label: MARKET_STUDY_MODE ? 'Donnez votre avis' : 'Votre avis' },
+  { href: '/catalogue', label: MARKET_STUDY_MODE ? 'Typologies' : 'Catalogue 3D' },
+  ...(MARKET_STUDY_MODE ? [] : [{ href: '/#avis', label: 'Votre avis' }]),
 ] as const;
 
 interface NavbarProps {
@@ -33,6 +33,8 @@ export default function Navbar({ variant = 'light' }: NavbarProps) {
     ? 'border-paper/30 text-paper hover:bg-paper/10'
     : 'border-ink/15 text-ink hover:border-ink/30 hover:bg-ink/5';
 
+  const desktopDisplay = MARKET_STUDY_MODE ? 'lg:flex' : 'md:flex';
+  const compactDisplay = MARKET_STUDY_MODE ? 'lg:hidden' : 'md:hidden';
   const ctaHref = MARKET_STUDY_MODE ? SURVEY_PATH : '/catalogue';
   const ctaLabel = MARKET_STUDY_MODE ? 'Donnez votre avis' : 'Réserver ma place';
 
@@ -47,7 +49,7 @@ export default function Navbar({ variant = 'light' }: NavbarProps) {
         </Link>
 
         {/* Liens desktop */}
-        <div className="hidden items-center gap-7 text-sm md:flex">
+        <div className={`hidden items-center gap-7 text-sm ${desktopDisplay}`}>
           {PUBLIC_LINKS.map((item) => (
             <a
               key={item.href}
@@ -62,7 +64,7 @@ export default function Navbar({ variant = 'light' }: NavbarProps) {
         </div>
 
         {/* Actions desktop */}
-        <div className="hidden items-center gap-2 md:flex">
+        <div className={`hidden items-center gap-2 ${desktopDisplay}`}>
           {isLoading ? (
             <span className={`font-mono text-xs ${dark ? 'text-paper/50' : 'text-muted'}`}>…</span>
           ) : user ? (
@@ -112,7 +114,7 @@ export default function Navbar({ variant = 'light' }: NavbarProps) {
         </div>
 
         {/* Actions mobile */}
-        <div className="flex items-center gap-2 md:hidden">
+        <div className={`flex items-center gap-2 ${compactDisplay}`}>
           {/* Sous 360px, le CTA est accessible par le menu et le hero :
               l'afficher ici ferait deborder l'en-tete a 320px. */}
           <a
@@ -135,7 +137,7 @@ export default function Navbar({ variant = 'light' }: NavbarProps) {
 
       {/* Panneau mobile */}
       {mobileOpen && (
-        <div id="menu-mobile" className={`border-t md:hidden ${dark ? 'border-paper/10' : 'border-line'}`}>
+        <div id="menu-mobile" className={`border-t ${compactDisplay} ${dark ? 'border-paper/10' : 'border-line'}`}>
           <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-3">
             {PUBLIC_LINKS.map((item) => (
               <a
@@ -149,6 +151,12 @@ export default function Navbar({ variant = 'light' }: NavbarProps) {
                 {item.label}
               </a>
             ))}
+            {MARKET_STUDY_MODE && (
+              <a href={SURVEY_PATH} onClick={() => setMobileOpen(false)}
+                className={`rounded-lg px-3 py-3 text-sm font-medium min-[360px]:hidden ${linkClass}`}>
+                Donnez votre avis
+              </a>
+            )}
             <div className={`my-2 border-t ${dark ? 'border-paper/10' : 'border-line'}`} />
             {user ? (
               <>

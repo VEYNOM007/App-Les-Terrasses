@@ -1,9 +1,11 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Header, Param, Query, UseGuards } from '@nestjs/common';
+import { CommercialReadGuard } from '../../common/market-study/market-study.guard';
 import { CatalogService } from './catalog.service';
 import { SearchUnitsQueryDto } from './dto/search-units-query.dto';
 import { PaymentPreviewQueryDto } from './dto/payment-preview-query.dto';
 
 @Controller('catalog')
+@UseGuards(CommercialReadGuard)
 export class CatalogController {
   constructor(private readonly catalogService: CatalogService) {}
 
@@ -48,5 +50,16 @@ export class CatalogController {
   @Get('projects/:id/site-plan')
   getSitePlan(@Param('id') id: string) {
     return this.catalogService.getSitePlan(id);
+  }
+}
+
+@Controller('catalog/study')
+export class StudyCatalogController {
+  constructor(private readonly catalogService: CatalogService) {}
+
+  @Get('typologies')
+  @Header('Cache-Control', 'no-store')
+  getTypologies() {
+    return this.catalogService.getStudyTypologies();
   }
 }

@@ -54,6 +54,7 @@ jobs:
       JWT_SECRET: ci-jwt-secret
       JWT_REFRESH_SECRET: ci-jwt-refresh-secret-different
       NODE_ENV: test
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:3001
 
     steps:
       - uses: actions/checkout@v7
@@ -92,13 +93,29 @@ jobs:
         run: pnpm --filter web exec tsc --noEmit
 
       - name: Run Jest suite (serial — DB partagée)
+        env:
+          NODE_OPTIONS: --require=${{ github.workspace }}/scripts/ci-local-network.cjs
+          CI_NETWORK_VIOLATIONS: ${{ runner.temp }}/ci-network-violations.log
         run: pnpm --filter @residence-catalog/api exec jest --forceExit --runInBand
 
       # #74/#75/#76 : les tests R6 vitest (web) ne tournaient QUE en local —
       # la CI n'exécutait que tsc + jest (API), donc une CI "verte" ne
       # garantissait pas les 159 tests unitaires web. Ajout pour couvrir.
       - name: Run Vitest suite (web)
+        env:
+          NODE_OPTIONS: --require=${{ github.workspace }}/scripts/ci-local-network.cjs
+          CI_NETWORK_VIOLATIONS: ${{ runner.temp }}/ci-network-violations.log
         run: pnpm --filter web test
+
+      - name: Check test network violations
+        if: ${{ always() }}
+        env:
+          CI_NETWORK_VIOLATIONS: ${{ runner.temp }}/ci-network-violations.log
+        run: |
+          if [ -s "$CI_NETWORK_VIOLATIONS" ]; then
+            cat "$CI_NETWORK_VIOLATIONS"
+            exit 1
+          fi
 
   # Smoke build Docker : une CI verte ne garantit pas qu'un merge se
   # déploiera (BACKLOG #8). Construit chaque image sans push — un build
@@ -148,7 +165,10 @@ jobs:
         with:
           context: .
           file: apps/web/Dockerfile
-          build-args: NEXT_PUBLIC_API_URL=https://api.immo-les-terrasse.com
+          build-args: |
+            NEXT_PUBLIC_API_URL=http://127.0.0.1:3001
+            NEXT_PUBLIC_MARKET_STUDY_MODE=true
+            NEXT_PUBLIC_SURVEY_FUNNEL_ENABLED=false
           push: false
           load: true
           tags: residence-web:ci
@@ -160,17 +180,12 @@ jobs:
           docker run --rm --network none --cap-drop=ALL --security-opt no-new-privileges -i \
             residence-web:ci node --input-type=module - < scripts/check-web-image.mjs
 
-  # Non-régression responsivité : aucune page publique ne doit déborder
-  # horizontalement (scrollWidth == innerWidth). Tourne contre le build de
-  # prod local via un serveur local (jamais la prod en ligne). #bug navbar.
+  # Le contrôle de mise en page repose sur un serveur HTTP de fixtures.
+  # Le job test garde l’intégration réelle avec PostgreSQL et Redis.
   responsive-e2e:
     name: Responsive overflow (serveur local)
     runs-on: ubuntu-latest
     timeout-minutes: 20
-
-    env:
-      NODE_ENV: production
-      NEXT_PUBLIC_API_URL: https://api.immo-les-terrasse.com
 
     steps:
       - uses: actions/checkout@v7
@@ -188,19 +203,18 @@ jobs:
       - name: Generate Prisma client
         run: pnpm --filter @residence-catalog/database exec prisma generate
 
-      - name: Build web
-        run: pnpm --filter web build
-
       - name: Install Python + Playwright (chromium)
         run: |
           pip install playwright
           python -m playwright install --with-deps chromium
 
-      - name: Starts le serveur local puis lance le test d'overflow
+      - name: Prepare fonts used by the production build
+        run: python scripts/responsive-ci.py --prepare-fonts --font-cache "$RUNNER_TEMP/responsive-fonts"
+
+      - name: Build and verify responsive layout on an isolated network
         run: |
-          nohup pnpm --filter web exec next start -p 3000 > /tmp/web.log 2>&1 &
-          for i in $(seq 1 40); do
-            curl -fsS http://127.0.0.1:3000/login >/dev/null 2>&1 && break
-            sleep 2
-          done
-          python scripts/responsive-overflow.py --base-url http://127.0.0.1:3000
+          sudo unshare --net -- bash -euc '
+            ip link set lo up
+            exec setpriv --reuid "$1" --regid "$2" --init-groups --no-new-privs \
+              env HOME="$3" PATH="$4" "$5" scripts/responsive-ci.py --font-cache "$6"
+          ' bash "$(id -u)" "$(id -g)" "$HOME" "$PATH" "$(command -v python)" "$RUNNER_TEMP/responsive-fonts"

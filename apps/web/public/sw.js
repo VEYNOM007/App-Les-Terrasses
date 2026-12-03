@@ -6,20 +6,18 @@
  *   - navigation (HTML)    : network-first, fallback offline page
  *   - assets statiques _next/static, js, css, images) : stale-while-revalidate
  *   - polices Google Fonts : cache-first, expire 30j (stale-while-revalidate)
- *   - API backend (JSON)   : network-first, court timeout
+ *   - API et parcours dépendant du mode : réseau uniquement
  *
  * Versionning: bump CACHE_VERSION pour forcer la migration.
  */
 
-const CACHE_VERSION = 'v6';
+const CACHE_VERSION = 'v7';
 const PRECACHE = `immo-les-terrasses-precache-${CACHE_VERSION}`;
 const RUNTIME_HTML = `immo-les-terrasses-html-${CACHE_VERSION}`;
 const RUNTIME_ASSET = `immo-les-terrasses-asset-${CACHE_VERSION}`;
 const RUNTIME_FONT = `immo-les-terrasses-font-${CACHE_VERSION}`;
-const RUNTIME_API = `immo-les-terrasses-api-${CACHE_VERSION}`;
 
 const PRECACHE_URLS = [
-  '/',
   '/offline',
   '/manifest.json',
   '/favicon.svg',
@@ -49,7 +47,7 @@ self.addEventListener('activate', (event) => {
         Promise.all(
           keys
             .filter((key) =>
-              ![PRECACHE, RUNTIME_HTML, RUNTIME_ASSET, RUNTIME_FONT, RUNTIME_API].includes(key),
+              ![PRECACHE, RUNTIME_HTML, RUNTIME_ASSET, RUNTIME_FONT].includes(key),
             )
             .map((key) => caches.delete(key)),
         ),
@@ -91,9 +89,11 @@ function isFontRequest(req) {
   );
 }
 
-function isApiRequest(req) {
+function requiresNetwork(req) {
   const url = new URL(req.url);
-  return req.method === 'GET' && (url.pathname.startsWith('/api/') || url.pathname.startsWith('/catalog/'));
+  const path = url.pathname;
+  if (/^\/(?:v1|api|catalog)(?:\/|$)/.test(path)) return true;
+  return url.origin === self.location.origin && /^\/(?:catalogue|suivi)?\/?$/.test(path);
 }
 
 async function trimCache(cacheName, maxEntries) {
@@ -170,29 +170,6 @@ async function handleFont(req) {
   }
 }
 
-// Strategy: network-first, court timeout (3s), fallback cache
-async function handleApi(req) {
-  const cache = await caches.open(RUNTIME_API);
-  const timeout = new Promise((_, reject) =>
-    setTimeout(() => reject(new Error('api-timeout')), 3000),
-  );
-
-  try {
-    const networkResponse = await Promise.race([fetch(req), timeout]);
-    if (networkResponse && networkResponse.ok) {
-      cache.put(req, networkResponse.clone());
-    }
-    return networkResponse;
-  } catch (_err) {
-    const cached = await cache.match(req);
-    if (cached) return cached;
-    return new Response(
-      JSON.stringify({ error: 'offline', message: "Donnees indisponibles hors-ligne." }),
-      { status: 503, headers: { 'Content-Type': 'application/json' } },
-    );
-  }
-}
-
 self.addEventListener('fetch', (event) => {
   const req = event.request;
 
@@ -200,26 +177,27 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   let handler;
-  if (isHTMLRequest(req)) {
+  if (requiresNetwork(req)) {
+    handler = (request) => fetch(request, { cache: 'no-store' }).catch(() =>
+      request.mode === 'navigate' ? caches.match(OFFLINE_URL).then((page) => page ?? Response.error()) : Response.error(),
+    );
+  } else if (isHTMLRequest(req)) {
     handler = handleNavigation(req);
   } else if (isFontRequest(req)) {
     handler = handleFont(req);
   } else if (isStaticAssetRequest(req)) {
     handler = handleStaticAsset(req);
-  } else if (isApiRequest(req)) {
-    handler = handleApi(req);
   } else {
     return; // Laisser le navigateur gerer (par défaut)
   }
 
-  event.respondWith(handler);
+  event.respondWith(handler(req));
 
   // Nettoyage non-bloquant apres reponse
   event.waitUntil(
     Promise.all([
       trimCache(RUNTIME_HTML, MAX_RUNTIME_ENTRIES),
       trimCache(RUNTIME_ASSET, MAX_RUNTIME_ENTRIES),
-      trimCache(RUNTIME_API, MAX_RUNTIME_ENTRIES),
     ]),
   );
 });

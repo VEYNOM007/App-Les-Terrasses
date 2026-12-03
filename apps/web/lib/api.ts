@@ -1,5 +1,6 @@
 'use client';
 
+import type { StudyTypologiesResponse } from './catalog/study-typologies';
 import type { SurveySubmission } from './survey/validation';
 
 /**
@@ -299,6 +300,10 @@ export interface CatalogUnit {
  * Agrégats par typologie (compteurs, prix mini, unités) pour la grille du
  * catalogue. Endpoint public — les prix Prisma Decimal arrivent en string.
  */
+export function fetchStudyTypologies(): Promise<StudyTypologiesResponse> {
+  return apiFetch<StudyTypologiesResponse>('/v1/catalog/study/typologies', { cache: 'no-store' });
+}
+
 export function fetchTypologies(): Promise<TypologyGroup[]> {
   return apiFetch<TypologyGroup[]>('/v1/catalog/typologies');
 }

@@ -129,6 +129,8 @@ describe('PaymentModule — e2e HTTP (supertest)', () => {
     reservationService.confirmReservation.mockClear();
   });
 
+  afterEach(() => jest.restoreAllMocks());
+
   async function loginAndGetToken(email: string, password: string): Promise<string> {
     const res = await request(app.getHttpServer())
       .post(`/${API_PREFIX}/auth/login`)
@@ -141,6 +143,28 @@ describe('PaymentModule — e2e HTTP (supertest)', () => {
   // ──────────────────────────────────────────────────
   // POST /v1/payments/installments/:id/pay
   // ──────────────────────────────────────────────────
+
+  it('en étude bloque une initiation mais préserve les accès du propriétaire', async () => {
+    jest.replaceProperty(process, 'env', { ...process.env, MARKET_STUDY_MODE: 'true' });
+    const owner = await createUserFixture();
+    const other = await createUserFixture();
+    const { units } = await createProjectWithBlockAndUnits(1);
+    const { reservation, schedule } = await createReservationWithSchedule({ userId: owner.id, unitId: units[0].id });
+    const ownerAuth = 'Bearer ' + await loginAndGetToken(owner.email, 'Secret123!');
+    const otherAuth = 'Bearer ' + await loginAndGetToken(other.email, 'Secret123!');
+    const http = request(app.getHttpServer());
+    await http.post('/v1/payments/installments/' + schedule.installments[1].id + '/pay')
+      .set('Authorization', ownerAuth).send({ provider: 'CINETPAY' }).expect(403);
+    expect(cinetPayClient.createPaymentSession).not.toHaveBeenCalled();
+    expect(stripeClient.createCheckoutSession).not.toHaveBeenCalled();
+    const path = '/v1/payments/schedule/' + reservation.id;
+    await http.get(path).expect(401);
+    await http.get(path).set('Authorization', ownerAuth).expect(200);
+    await http.get(path).set('Authorization', otherAuth).expect(404);
+    await http.get('/v1/payments/history').set('Authorization', otherAuth).expect(200, []);
+    const history = await http.get('/v1/payments/history').set('Authorization', ownerAuth).expect(200);
+    expect(history.body).toHaveLength(schedule.installments.length);
+  }, 15_000);
 
   it('POST /payments/installments/:id/pay sans JWT -> 401', async () => {
     const user = await createUserFixture();
@@ -253,6 +277,7 @@ describe('PaymentModule — e2e HTTP (supertest)', () => {
   // ──────────────────────────────────────────────────
 
   it('POST /payments/webhooks/cinetpay : vérification ACCEPTED + montant cohérent -> 201 + installment PAYE', async () => {
+    jest.replaceProperty(process, 'env', { ...process.env, MARKET_STUDY_MODE: 'true' });
     const user = await createUserFixture();
     const { units } = await createProjectWithBlockAndUnits(1);
     const { schedule } = await createReservationWithSchedule({
@@ -364,6 +389,7 @@ describe('PaymentModule — e2e HTTP (supertest)', () => {
   // ──────────────────────────────────────────────────
 
   it('POST /payments/webhooks/stripe avec event checkout.session.completed -> 201 + installment PAYE', async () => {
+    jest.replaceProperty(process, 'env', { ...process.env, MARKET_STUDY_MODE: 'true' });
     const user = await createUserFixture();
     const { units } = await createProjectWithBlockAndUnits(1);
     const { schedule } = await createReservationWithSchedule({

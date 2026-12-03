@@ -6,7 +6,7 @@ import { MARKET_STUDY_MODE, MARKET_STUDY_NOTICE, SURVEY_PATH } from '../lib/mark
 
 const PROJECT_LINKS = [
   { href: '/#projet', label: 'Le projet' },
-  { href: '/catalogue', label: 'Catalogue 3D' },
+  { href: '/catalogue', label: MARKET_STUDY_MODE ? 'Typologies' : 'Catalogue 3D' },
   { href: SURVEY_PATH, label: 'Donnez votre avis' },
 ] as const;
 

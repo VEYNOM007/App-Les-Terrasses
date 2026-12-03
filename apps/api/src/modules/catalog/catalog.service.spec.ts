@@ -296,6 +296,41 @@ describe('CatalogService', () => {
     });
   });
 
+  describe('getStudyTypologies', () => {
+    const originalProject = process.env.MARKET_STUDY_PROJECT_ID;
+
+    afterEach(() => {
+      if (originalProject === undefined) delete process.env.MARKET_STUDY_PROJECT_ID;
+      else process.env.MARKET_STUDY_PROJECT_ID = originalProject;
+    });
+
+    it('écarte les surfaces non numériques, nulles, infinies et négatives', async () => {
+      process.env.MARKET_STUDY_PROJECT_ID = 'projet_test';
+      prisma.project.findFirst.mockResolvedValue({
+        blocks: [{ units: ['45', 0, null, NaN, -4, Infinity, -Infinity, 36, 36]
+          .map((surface) => ({ type: 'STUDIO', surface })) }],
+      });
+      const result = await service.getStudyTypologies();
+      expect(result.status).toBe('available');
+      expect(result.typologies[0]).toEqual({ type: 'STUDIO', surface: 36 });
+      expect(prisma.project.findFirst).toHaveBeenCalledWith({
+        where: { id: 'projet_test', status: ProjectStatus.PUBLIE },
+        select: { blocks: { select: { units: {
+          where: { status: { not: UnitStatus.ARCHIVE }, type: { in: ['STUDIO', 'T2', 'T3', 'T4', 'T5'] } },
+          select: { type: true, surface: true },
+        } } } },
+      });
+    });
+
+    it('ne consulte pas la base si aucun projet unique n’est configuré', async () => {
+      process.env.MARKET_STUDY_PROJECT_ID = 'projet_1,projet_2';
+      const result = await service.getStudyTypologies();
+      expect(result.status).toBe('unavailable');
+      expect(result.typologies.every(({ surface }) => surface === null)).toBe(true);
+      expect(prisma.project.findFirst).not.toHaveBeenCalled();
+    });
+  });
+
   describe('getPaymentPreview', () => {
     const unitRow = {
       id: 'unit-1',

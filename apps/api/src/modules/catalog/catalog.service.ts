@@ -1,6 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { MediaType, ProjectStatus, UnitStatus, UnitType } from '@prisma/client';
+import {
+  STUDY_TYPOLOGY_CODES,
+  type StudySurface,
+  type StudyTypologiesDto,
+} from './dto/study-typologies.dto';
 import { Decimal } from '@prisma/client/runtime/library';
 import {
   buildInstallmentPlan,
@@ -9,7 +14,69 @@ import {
 
 @Injectable()
 export class CatalogService {
+  private readonly logger = new Logger(CatalogService.name);
+
   constructor(private readonly prisma: PrismaService) {}
+
+  async getStudyTypologies(): Promise<StudyTypologiesDto> {
+    const projectId = process.env.MARKET_STUDY_PROJECT_ID;
+    const unavailable = (): StudyTypologiesDto => ({
+      status: 'unavailable',
+      typologies: STUDY_TYPOLOGY_CODES.map((type) => ({ type, surface: null })),
+    });
+
+    if (!projectId || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(projectId) || projectId !== projectId.trim()) {
+      this.logger.warn('Identifiant du projet d’étude absent ou invalide.');
+      return unavailable();
+    }
+
+    try {
+      const project = await this.prisma.project.findFirst({
+        where: { id: projectId, status: ProjectStatus.PUBLIE },
+        select: {
+          blocks: {
+            select: {
+              units: {
+                where: {
+                  status: { not: UnitStatus.ARCHIVE },
+                  type: { in: [...STUDY_TYPOLOGY_CODES] },
+                },
+                select: { type: true, surface: true },
+              },
+            },
+          },
+        },
+      });
+
+      if (!project) {
+        this.logger.warn('Le projet d’étude configuré est introuvable ou non publié.');
+        return unavailable();
+      }
+
+      const ranges = new Map<UnitType, { min: number; max: number }>();
+      for (const { units } of project.blocks) {
+        for (const { type, surface } of units) {
+          if (!Number.isFinite(surface) || surface <= 0) continue;
+          const range = ranges.get(type);
+          ranges.set(type, range
+            ? { min: Math.min(range.min, surface), max: Math.max(range.max, surface) }
+            : { min: surface, max: surface });
+        }
+      }
+
+      return {
+        status: ranges.size > 0 ? 'available' : 'unavailable',
+        typologies: STUDY_TYPOLOGY_CODES.map((type) => {
+          const range = ranges.get(type);
+          const surface: StudySurface = range && range.min === range.max ? range.min : range ?? null;
+          return { type, surface };
+        }),
+      };
+    } catch {
+      this.logger.warn('Les surfaces du projet d’étude sont momentanément indisponibles.');
+      return unavailable();
+    }
+  }
 
   // Lecture publique uniquement — jamais de projet BROUILLON exposé ici.
   async listProjects() {

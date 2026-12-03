@@ -1,4 +1,6 @@
-import { CanActivate, ForbiddenException, Injectable } from '@nestjs/common';
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+
+import type { Response } from 'express';
 
 /**
  * Mode étude de marché (activé par défaut).
@@ -20,6 +22,17 @@ export class MarketStudyGuard implements CanActivate {
       throw new ForbiddenException(
         "Le projet est en phase d'étude de marché : aucune réservation ni paiement n'est accepté.",
       );
+    }
+    return true;
+  }
+}
+
+@Injectable()
+export class CommercialReadGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    context.switchToHttp().getResponse<Response>().setHeader('Cache-Control', 'no-store');
+    if (isMarketStudyMode()) {
+      throw new ForbiddenException('Cette lecture est indisponible en mode étude.');
     }
     return true;
   }

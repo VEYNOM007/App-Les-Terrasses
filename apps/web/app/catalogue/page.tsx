@@ -18,6 +18,7 @@ import ComplexOverviewViewer, {
 } from '../../components/catalogue/ComplexOverviewViewer';
 import Apartment3DModal from '../../components/catalogue/Apartment3DModal';
 import CatalogueGrid from '../../components/catalogue/CatalogueGrid';
+import StudyTypologies from '../../components/catalogue/StudyTypologies';
 import { DEFAULT_COMPLEX_DATA, ComplexInfo } from '../../lib/catalogData';
 import { fetchCatalogProjects, fetchUnit, CatalogProject } from '../../lib/api';
 import { buildUnitDetailView, UnitDetailView } from '../../lib/catalog/unit-detail';
@@ -25,6 +26,18 @@ import { buildBlockViewsMap } from '../../lib/catalog/overview-view';
 import { MARKET_STUDY_MODE, publicCatalogUnit, SURVEY_PATH } from '../../lib/market-mode';
 
 export default function CataloguePage() {
+  if (!MARKET_STUDY_MODE) return <CommercialCataloguePage />;
+
+  return (
+    <main className="min-h-screen bg-cream text-body">
+      <Navbar />
+      <StudyTypologies />
+      <Footer />
+    </main>
+  );
+}
+
+function CommercialCataloguePage() {
   // Fallback neutre : aucune vue, aucun prix, aucune unité inventée.
   const [catalogData, setCatalogData] = useState<ComplexInfo>(DEFAULT_COMPLEX_DATA);
   const [project, setProject] = useState<CatalogProject | null>(null);

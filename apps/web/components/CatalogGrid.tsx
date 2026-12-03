@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowRight, Home, RefreshCw } from 'lucide-react';
 import { fetchTypologies, TypologyGroup, UnitType } from '../lib/api';
 import { MARKET_STUDY_MODE } from '../lib/market-mode';
+import StudyTypologies from './catalogue/StudyTypologies';
 
 const TYPE_LABELS: Record<UnitType, string> = {
   STUDIO: 'Studio',
@@ -84,6 +85,10 @@ function GridSkeleton() {
 }
 
 export default function CatalogGrid() {
+  return MARKET_STUDY_MODE ? <StudyTypologies preview /> : <CommercialCatalogGrid />;
+}
+
+function CommercialCatalogGrid() {
   const [groups, setGroups] = useState<TypologyGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);

@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { CatalogService } from './catalog.service';
-import { CatalogController } from './catalog.controller';
+import { CatalogController, StudyCatalogController } from './catalog.controller';
 
 @Module({
   providers: [CatalogService],
-  controllers: [CatalogController],
+  controllers: [CatalogController, StudyCatalogController],
 })
 export class CatalogModule {}

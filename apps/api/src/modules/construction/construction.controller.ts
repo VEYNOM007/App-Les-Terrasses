@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { CommercialReadGuard } from '../../common/market-study/market-study.guard';
 import { ConstructionService, PublishConstructionUpdateDto } from './construction.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -9,6 +10,7 @@ export class ConstructionController {
   constructor(private readonly constructionService: ConstructionService) {}
 
   @Get('blocks/:blockId/updates')
+  @UseGuards(CommercialReadGuard)
   getBlockUpdates(@Param('blockId') blockId: string) {
     return this.constructionService.getBlockUpdates(blockId);
   }
@@ -24,6 +26,7 @@ export class ConstructionController {
   }
 
   @Get('units/:unitId/progress')
+  @UseGuards(CommercialReadGuard)
   getUnitProgress(@Param('unitId') unitId: string) {
     return this.constructionService.getUnitProgress(unitId);
   }

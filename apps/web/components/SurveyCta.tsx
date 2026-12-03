@@ -22,7 +22,7 @@ export default function SurveyCta() {
               </h2>
               <p className="mt-4 text-base leading-relaxed text-muted">
                 Projet à l&apos;étude, sans engagement ni paiement.
-                2 minutes, anonyme.
+                Environ 3 minutes, anonyme.
               </p>
 
               <ul className="mt-7 grid gap-3 sm:grid-cols-2">

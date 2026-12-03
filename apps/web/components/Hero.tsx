@@ -48,7 +48,7 @@ export default function Hero() {
           </div>
 
           <p className="mt-4 text-xs text-white/60">
-            2 minutes · sans engagement · anonyme
+            Environ 3 minutes · sans engagement · anonyme
           </p>
           <p className="mt-2 text-xs font-medium text-white/85">{ARCHITECTURAL_RENDER_NOTICE}</p>
         </div>

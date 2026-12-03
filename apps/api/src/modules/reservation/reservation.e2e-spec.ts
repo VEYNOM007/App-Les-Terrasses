@@ -117,6 +117,22 @@ describe('ReservationModule — e2e HTTP (supertest)', () => {
   // POST /v1/reservations
   // ──────────────────────────────────────────────────
 
+  it('refuse la création en mode étude sans accéder au stock', async () => {
+    const mode = jest.replaceProperty(process, 'env', { ...process.env, MARKET_STUDY_MODE: 'true' });
+    try {
+      const owner = await createUserFixture();
+      const bearer = 'Bearer ' + await loginAndGetToken(owner.email, 'Secret123!');
+      const unit = jest.spyOn(testPrisma.unit, 'findUnique');
+      await request(app.getHttpServer()).post('/v1/reservations')
+        .set('Authorization', bearer).send({ unitId: 'indifferent' }).expect(403);
+      expect(unit).not.toHaveBeenCalled();
+      expect(generateSchedule).not.toHaveBeenCalled();
+      unit.mockRestore();
+    } finally {
+      mode.restore();
+    }
+  });
+
   it('POST /reservations sans JWT -> 401 Unauthorized', async () => {
     const { units } = await createProjectWithBlockAndUnits(1);
 

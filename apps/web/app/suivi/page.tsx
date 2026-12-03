@@ -1,5 +1,6 @@
 'use client';
 
+import { MARKET_STUDY_MODE, SURVEY_PATH } from '../../lib/market-mode';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Navbar from '../../components/Navbar';
@@ -164,6 +165,10 @@ export default function SuiviAcquereur() {
   const [showNewPassword, setShowNewPassword] = useState(false);
 
   const [hasAvailableUnits, setHasAvailableUnits] = useState(true);
+  const catalogueHref = MARKET_STUDY_MODE ? SURVEY_PATH : hasAvailableUnits ? '/catalogue' : '/#reserver';
+  const catalogueLabel = MARKET_STUDY_MODE
+    ? 'Donnez votre avis'
+    : hasAvailableUnits ? 'Voir le catalogue' : 'Pré-inscrire son intérêt';
 
   const activeReservations = useMemo(
     () => dashboards.filter((d) => ['EN_ATTENTE', 'CONFIRMEE', 'LIVREE'].includes(d.status)),
@@ -182,6 +187,7 @@ export default function SuiviAcquereur() {
   }, [isLoading, user, router]);
 
   useEffect(() => {
+    if (MARKET_STUDY_MODE) return;
     fetchTypologies()
       .then((groups) => {
         const totalAvailable = groups.reduce((sum, g) => sum + g.availableUnits, 0);
@@ -473,10 +479,10 @@ export default function SuiviAcquereur() {
               unité pour activer votre suivi d&apos;échéancier et de chantier.
             </p>
             <a
-              href={hasAvailableUnits ? '/catalogue' : '/#reserver'}
+              href={catalogueHref}
               className="inline-flex items-center gap-2 bg-laterite hover:bg-laterite-light text-paper font-mono text-xs px-6 py-3 rounded transition-all font-semibold"
             >
-              {hasAvailableUnits ? 'Voir le catalogue' : 'Pré-inscrire son intérêt'} →
+              {catalogueLabel} →
             </a>
           </div>
         ) : (
@@ -495,10 +501,10 @@ export default function SuiviAcquereur() {
                     : "Vous n'avez pas encore réservé de logement. Parcourez le catalogue et réservez votre unité pour activer votre suivi d'échéancier et de chantier."}
                 </p>
                 <a
-                  href={hasAvailableUnits ? '/catalogue' : '/#reserver'}
+                  href={catalogueHref}
                   className="inline-flex items-center gap-2 bg-laterite hover:bg-laterite-light text-paper font-mono text-xs px-6 py-3 rounded transition-all font-semibold"
                 >
-                  {hasAvailableUnits ? 'Voir le catalogue' : 'Pré-inscrire son intérêt'} →
+                  {catalogueLabel} →
                 </a>
               </div>
             )}

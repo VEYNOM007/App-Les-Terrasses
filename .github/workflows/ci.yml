@@ -55,7 +55,6 @@ jobs:
       JWT_REFRESH_SECRET: ci-jwt-refresh-secret-different
       NODE_ENV: test
       NEXT_PUBLIC_API_URL: http://127.0.0.1:3001
-      CI_NETWORK_VIOLATIONS: ${{ runner.temp }}/ci-network-violations.log
 
     steps:
       - uses: actions/checkout@v7
@@ -96,9 +95,8 @@ jobs:
       - name: Run Jest suite (serial — DB partagée)
         env:
           NODE_OPTIONS: --require=${{ github.workspace }}/scripts/ci-local-network.cjs
-        run: |
-          pnpm --filter @residence-catalog/api exec jest --forceExit --runInBand
-          if [ -s "$CI_NETWORK_VIOLATIONS" ]; then cat "$CI_NETWORK_VIOLATIONS"; exit 1; fi
+          CI_NETWORK_VIOLATIONS: ${{ runner.temp }}/ci-network-violations.log
+        run: pnpm --filter @residence-catalog/api exec jest --forceExit --runInBand
 
       # #74/#75/#76 : les tests R6 vitest (web) ne tournaient QUE en local —
       # la CI n'exécutait que tsc + jest (API), donc une CI "verte" ne
@@ -106,9 +104,18 @@ jobs:
       - name: Run Vitest suite (web)
         env:
           NODE_OPTIONS: --require=${{ github.workspace }}/scripts/ci-local-network.cjs
+          CI_NETWORK_VIOLATIONS: ${{ runner.temp }}/ci-network-violations.log
+        run: pnpm --filter web test
+
+      - name: Check test network violations
+        if: ${{ always() }}
+        env:
+          CI_NETWORK_VIOLATIONS: ${{ runner.temp }}/ci-network-violations.log
         run: |
-          pnpm --filter web test
-          if [ -s "$CI_NETWORK_VIOLATIONS" ]; then cat "$CI_NETWORK_VIOLATIONS"; exit 1; fi
+          if [ -s "$CI_NETWORK_VIOLATIONS" ]; then
+            cat "$CI_NETWORK_VIOLATIONS"
+            exit 1
+          fi
 
   # Smoke build Docker : une CI verte ne garantit pas qu'un merge se
   # déploiera (BACKLOG #8). Construit chaque image sans push — un build
